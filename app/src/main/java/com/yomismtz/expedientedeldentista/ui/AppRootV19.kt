@@ -54,6 +54,7 @@ import com.yomismtz.expedientedeldentista.settings.AppPreferences
 import com.yomismtz.expedientedeldentista.settings.BirdPaletteStyle
 import com.yomismtz.expedientedeldentista.settings.ClinicianTitle
 import com.yomismtz.expedientedeldentista.settings.CardShapeStyle
+import com.yomismtz.expedientedeldentista.settings.ColorVisionMode
 import com.yomismtz.expedientedeldentista.settings.FontStyle
 import com.yomismtz.expedientedeldentista.settings.TextSizeStyle
 import com.yomismtz.expedientedeldentista.ui.theme.BirdPaletteChoices
@@ -223,6 +224,55 @@ private fun SettingsV19Screen(
                     val style=CardShapeStyle.entries[i]
                     val label=when(style){ CardShapeStyle.SOFT->tr(lang,"Suave","Soft"); CardShapeStyle.ROUNDED->tr(lang,"Redondeada","Rounded"); CardShapeStyle.SQUARE->tr(lang,"Recta","Square") }
                     FilterChip(preferences.cardShapeStyle==style,{onPreferencesChanged(preferences.copy(cardShapeStyle=style))},{Text(label)},modifier=Modifier.fillMaxWidth())
+                }
+            }
+
+            SettingCardV19(tr(lang,"Modo daltónico y accesibilidad del color","Color vision accessibility")) {
+                Text(
+                    tr(
+                        lang,
+                        "Cambia la combinación de colores de toda la interfaz. Los estados importantes también conservan símbolos y texto para no depender únicamente del color.",
+                        "Changes the color combination across the interface. Important statuses also keep symbols and text labels so meaning does not depend on color alone."
+                    ),
+                    style = MaterialTheme.typography.bodySmall
+                )
+                AdaptiveGridV17(ColorVisionMode.entries.size, if(compact)1 else 2) { i ->
+                    val mode = ColorVisionMode.entries[i]
+                    val label = when(mode) {
+                        ColorVisionMode.STANDARD -> tr(lang,"Estándar","Standard")
+                        ColorVisionMode.RED_GREEN -> tr(lang,"Rojo-verde","Red-green")
+                        ColorVisionMode.BLUE_YELLOW -> tr(lang,"Azul-amarillo","Blue-yellow")
+                        ColorVisionMode.MONOCHROME -> tr(lang,"Escala de grises","Grayscale")
+                    }
+                    FilterChip(
+                        selected = preferences.colorVisionMode == mode,
+                        onClick = { onPreferencesChanged(preferences.copy(colorVisionMode = mode)) },
+                        label = { Text(label) },
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                }
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Surface(
+                        color = MaterialTheme.colorScheme.secondaryContainer,
+                        shape = MaterialTheme.shapes.medium,
+                        modifier = Modifier.weight(1f)
+                    ) {
+                        Text("✓ ${tr(lang,"Completado","Completed")}",Modifier.padding(9.dp),fontWeight=FontWeight.Bold,color=MaterialTheme.colorScheme.onSecondaryContainer)
+                    }
+                    Surface(
+                        color = MaterialTheme.colorScheme.primaryContainer,
+                        shape = MaterialTheme.shapes.medium,
+                        modifier = Modifier.weight(1f)
+                    ) {
+                        Text("● ${tr(lang,"En proceso","In progress")}",Modifier.padding(9.dp),fontWeight=FontWeight.Bold,color=MaterialTheme.colorScheme.onPrimaryContainer)
+                    }
+                }
+                Surface(
+                    color = MaterialTheme.colorScheme.surfaceVariant,
+                    shape = MaterialTheme.shapes.medium,
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Text("○ ${tr(lang,"Pendiente","Pending")}",Modifier.padding(9.dp),fontWeight=FontWeight.Bold,color=MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             }
 
