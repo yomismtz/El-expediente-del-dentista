@@ -68,7 +68,8 @@ class MainActivity : AppCompatActivity() {
                 paletteStyle = preferences.birdPaletteStyle,
                 fontStyle = preferences.fontStyle,
                 textSizeStyle = preferences.textSizeStyle,
-                cardShapeStyle = preferences.cardShapeStyle
+                cardShapeStyle = preferences.cardShapeStyle,
+                colorVisionMode = preferences.colorVisionMode
             ) {
                 Surface(
                     modifier = Modifier.fillMaxSize(),
