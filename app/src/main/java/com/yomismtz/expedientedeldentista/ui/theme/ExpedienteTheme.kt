@@ -13,6 +13,7 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.sp
 import com.yomismtz.expedientedeldentista.settings.BirdPaletteStyle
 import com.yomismtz.expedientedeldentista.settings.CardShapeStyle
+import com.yomismtz.expedientedeldentista.settings.ColorVisionMode
 import com.yomismtz.expedientedeldentista.settings.FontStyle
 import com.yomismtz.expedientedeldentista.settings.TextSizeStyle
 
@@ -138,28 +139,70 @@ fun ExpedienteTheme(
     fontStyle: FontStyle,
     textSizeStyle: TextSizeStyle = TextSizeStyle.NORMAL,
     cardShapeStyle: CardShapeStyle = CardShapeStyle.ROUNDED,
+    colorVisionMode: ColorVisionMode = ColorVisionMode.STANDARD,
     content: @Composable () -> Unit
 ) {
     val p = birdPalette(paletteStyle)
     val family = familyFor(fontStyle)
-    val colors = lightColorScheme(
-        primary = p.primary,
-        onPrimary = p.onPrimary,
-        secondary = p.secondary,
-        tertiary = p.tertiary,
-        background = p.background,
-        surface = p.surface.copy(alpha = 0.98f),
-        onSurface = p.onSurface,
-        primaryContainer = p.primaryContainer,
-        onPrimaryContainer = p.onSurface,
-        secondaryContainer = p.secondaryContainer,
-        onSecondaryContainer = p.onSurface,
-        tertiaryContainer = p.tertiary.copy(alpha = 0.18f),
-        onTertiaryContainer = p.onSurface,
-        outline = p.outline,
-        surfaceVariant = p.primaryContainer.copy(alpha = 0.58f),
-        onSurfaceVariant = p.onSurface.copy(alpha = 0.82f)
-    )
+    // Accessibility palettes avoid relying on red/green or blue/yellow differences alone.
+    // Statuses in the UI also retain text labels and symbols, not color-only encoding.
+    val colors = when (colorVisionMode) {
+        ColorVisionMode.STANDARD -> lightColorScheme(
+            primary = p.primary,
+            onPrimary = p.onPrimary,
+            secondary = p.secondary,
+            onSecondary = Color(0xFF17212B),
+            tertiary = p.tertiary,
+            background = p.background,
+            surface = p.surface.copy(alpha = 0.98f),
+            onSurface = p.onSurface,
+            primaryContainer = p.primaryContainer,
+            onPrimaryContainer = p.onSurface,
+            secondaryContainer = p.secondaryContainer,
+            onSecondaryContainer = p.onSurface,
+            tertiaryContainer = p.tertiary.copy(alpha = 0.18f),
+            onTertiaryContainer = p.onSurface,
+            outline = p.outline,
+            surfaceVariant = p.primaryContainer.copy(alpha = 0.58f),
+            onSurfaceVariant = p.onSurface.copy(alpha = 0.92f)
+        )
+        ColorVisionMode.RED_GREEN -> lightColorScheme(
+            primary = Color(0xFF005A9C), onPrimary = Color.White,
+            secondary = Color(0xFFFFB000), onSecondary = Color(0xFF201600),
+            tertiary = Color(0xFF6A3D9A),
+            background = Color(0xFFF5F8FC), surface = Color.White, onSurface = Color(0xFF17212B),
+            primaryContainer = Color(0xFFDCEEFF), onPrimaryContainer = Color(0xFF102B45),
+            secondaryContainer = Color(0xFFFFE7B3), onSecondaryContainer = Color(0xFF3A2900),
+            tertiaryContainer = Color(0xFFEDE2FA), onTertiaryContainer = Color(0xFF321B4D),
+            error = Color(0xFF9B2C2C), onError = Color.White,
+            outline = Color(0xFF526477), surfaceVariant = Color(0xFFE8EEF4),
+            onSurfaceVariant = Color(0xFF28394A)
+        )
+        ColorVisionMode.BLUE_YELLOW -> lightColorScheme(
+            primary = Color(0xFF7A285F), onPrimary = Color.White,
+            secondary = Color(0xFF087F72), onSecondary = Color.White,
+            tertiary = Color(0xFFB44718),
+            background = Color(0xFFFAF7F9), surface = Color.White, onSurface = Color(0xFF261C25),
+            primaryContainer = Color(0xFFF3DDEC), onPrimaryContainer = Color(0xFF4B183A),
+            secondaryContainer = Color(0xFFD8F2EC), onSecondaryContainer = Color(0xFF064A42),
+            tertiaryContainer = Color(0xFFFFE3D6), onTertiaryContainer = Color(0xFF5B260E),
+            error = Color(0xFF9B2C2C), onError = Color.White,
+            outline = Color(0xFF66505F), surfaceVariant = Color(0xFFF0E8EF),
+            onSurfaceVariant = Color(0xFF40313D)
+        )
+        ColorVisionMode.MONOCHROME -> lightColorScheme(
+            primary = Color(0xFF171717), onPrimary = Color.White,
+            secondary = Color(0xFF4A4A4A), onSecondary = Color.White,
+            tertiary = Color(0xFF707070),
+            background = Color(0xFFF2F2F2), surface = Color.White, onSurface = Color(0xFF161616),
+            primaryContainer = Color(0xFFE0E0E0), onPrimaryContainer = Color(0xFF171717),
+            secondaryContainer = Color(0xFFD2D2D2), onSecondaryContainer = Color(0xFF202020),
+            tertiaryContainer = Color(0xFFEAEAEA), onTertiaryContainer = Color(0xFF202020),
+            error = Color(0xFF333333), onError = Color.White,
+            outline = Color(0xFF595959), surfaceVariant = Color(0xFFE6E6E6),
+            onSurfaceVariant = Color(0xFF303030)
+        )
+    }
 
     val typography = Typography(
         displaySmall = TextStyle(fontFamily = family, fontSize = scaledSp(32f, textSizeStyle)),
