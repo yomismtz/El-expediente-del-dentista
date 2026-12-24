@@ -19,6 +19,8 @@ enum class CardShapeStyle { SOFT, ROUNDED, SQUARE }
 
 enum class FontStyle { MODERN, ROUNDED, ACADEMIC, ACCESSIBLE, CLASSIC, HANDWRITTEN, COMPACT }
 
+enum class ColorVisionMode { STANDARD, RED_GREEN, BLUE_YELLOW, MONOCHROME }
+
 enum class TextSizeStyle(val multiplier: Float) {
     SMALL(0.90f),
     NORMAL(1.00f),
@@ -34,6 +36,7 @@ data class AppPreferences(
     val fontStyle: FontStyle = FontStyle.MODERN,
     val textSizeStyle: TextSizeStyle = TextSizeStyle.NORMAL,
     val cardShapeStyle: CardShapeStyle = CardShapeStyle.ROUNDED,
+    val colorVisionMode: ColorVisionMode = ColorVisionMode.STANDARD,
     val languageTag: String = "es"
 )
 
@@ -48,6 +51,7 @@ class SettingsStore(context: Context) {
         fontStyle = enumValueOrDefault(prefs.getString(KEY_FONT, null), FontStyle.MODERN),
         textSizeStyle = enumValueOrDefault(prefs.getString(KEY_TEXT_SIZE, null), TextSizeStyle.NORMAL),
         cardShapeStyle = enumValueOrDefault(prefs.getString(KEY_CARD_SHAPE, null), CardShapeStyle.ROUNDED),
+        colorVisionMode = enumValueOrDefault(prefs.getString(KEY_COLOR_VISION, null), ColorVisionMode.STANDARD),
         languageTag = prefs.getString(KEY_LANGUAGE, "es") ?: "es"
     )
 
@@ -67,6 +71,7 @@ class SettingsStore(context: Context) {
             .putString(KEY_FONT, value.fontStyle.name)
             .putString(KEY_TEXT_SIZE, value.textSizeStyle.name)
             .putString(KEY_CARD_SHAPE, value.cardShapeStyle.name)
+            .putString(KEY_COLOR_VISION, value.colorVisionMode.name)
             .putString(KEY_LANGUAGE, value.languageTag)
             .apply()
     }
@@ -83,6 +88,7 @@ class SettingsStore(context: Context) {
         const val KEY_FONT = "font_style"
         const val KEY_TEXT_SIZE = "text_size_style"
         const val KEY_CARD_SHAPE = "card_shape_style"
+        const val KEY_COLOR_VISION = "color_vision_mode"
         const val KEY_LANGUAGE = "language_tag"
     }
 }
