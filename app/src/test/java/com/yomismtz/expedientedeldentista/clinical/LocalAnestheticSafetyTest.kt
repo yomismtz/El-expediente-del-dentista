@@ -32,6 +32,12 @@ class LocalAnestheticSafetyTest {
         assertEquals(15.4, result.maxMg!!, 0.001)
     }
 
+    @Test fun mepivacaineTwoPercentUsesCorrectCartridgeStrength() {
+        val result = calculatePediatricDentalAnestheticLimit(PediatricDentalAnesthetic.MEPIVACAINE_2_WITH_LEVONORDEFRIN, 20.0, 8.0)
+        assertEquals(36.0, result.mgPerCartridge!!, 0.001)
+        assertEquals(88.0, result.maxMg!!, 0.001)
+    }
+
     @Test fun adultAgeDoesNotReceivePediatricDoseCalculation() {
         val result = calculatePediatricDentalAnestheticLimit(PediatricDentalAnesthetic.LIDOCAINE, 70.0, 18.0)
         assertEquals(AnestheticCalculationStatus.NOT_PEDIATRIC_REFERENCE, result.status)
