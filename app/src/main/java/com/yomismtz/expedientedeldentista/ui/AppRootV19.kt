@@ -61,6 +61,7 @@ import com.yomismtz.expedientedeldentista.settings.CardShapeStyle
 import com.yomismtz.expedientedeldentista.settings.ColorVisionMode
 import com.yomismtz.expedientedeldentista.settings.FontStyle
 import com.yomismtz.expedientedeldentista.settings.TextSizeStyle
+import com.yomismtz.expedientedeldentista.settings.TouchTargetStyle
 import com.yomismtz.expedientedeldentista.ui.theme.BirdPaletteChoices
 import com.yomismtz.expedientedeldentista.ui.theme.fontDisplayName
 import com.yomismtz.expedientedeldentista.ui.theme.paletteDisplayName
@@ -220,6 +221,31 @@ private fun SettingsV19Screen(
                         Text(tr(lang,"Exploración odontológica · OD 36 · Hallazgos clínicos","Dental examination · Tooth 36 · Clinical findings"),style=MaterialTheme.typography.bodyLarge)
                         Text(tr(lang,"También respeta la escala de letra configurada en Android.","Android system font scaling is also respected."),style=MaterialTheme.typography.bodyMedium)
                     }
+                }
+            }
+
+            SettingCardV19(tr(lang,"Tamaño de las zonas táctiles","Touch target size")) {
+                Text(
+                    tr(
+                        lang,
+                        "Aumenta el área que responde al toque sin depender del tamaño o la textura de los dedos. Elige un tamaño cómodo; los controles conservan separación para reducir pulsaciones accidentales.",
+                        "Increase the area that responds to touch regardless of finger size or skin texture. Choose a comfortable size; controls retain spacing to reduce accidental taps."
+                    ),
+                    style = MaterialTheme.typography.bodySmall
+                )
+                val touchOptions = listOf(
+                    TouchTargetStyle.STANDARD_48 to tr(lang,"Estándar · 48 dp","Standard · 48 dp"),
+                    TouchTargetStyle.COMFORT_56 to tr(lang,"Cómodo · 56 dp","Comfort · 56 dp"),
+                    TouchTargetStyle.LARGE_64 to tr(lang,"Grande · 64 dp","Large · 64 dp"),
+                    TouchTargetStyle.EXTRA_LARGE_72 to tr(lang,"Muy grande · 72 dp","Extra large · 72 dp")
+                )
+                touchOptions.forEach { (style, label) ->
+                    FilterChip(
+                        selected = preferences.touchTargetStyle == style,
+                        onClick = { onPreferencesChanged(preferences.copy(touchTargetStyle = style)) },
+                        label = { Text(label) },
+                        modifier = Modifier.fillMaxWidth()
+                    )
                 }
             }
 
