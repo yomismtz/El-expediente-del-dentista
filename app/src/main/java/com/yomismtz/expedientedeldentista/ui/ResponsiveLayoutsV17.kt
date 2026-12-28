@@ -82,7 +82,8 @@ internal fun ResponsiveScreenV17(
                 .safeDrawingPadding()
                 .navigationBarsPadding()
                 .verticalScroll(rememberScrollState())
-                .padding(start = padding, end = padding, top = 12.dp, bottom = 112.dp),
+                .padding(start = padding, end = padding, top = 12.dp, bottom = 112.dp)
+                .widthIn(max = 1200.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             Row(
