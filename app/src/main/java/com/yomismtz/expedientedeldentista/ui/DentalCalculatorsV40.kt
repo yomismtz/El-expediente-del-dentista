@@ -214,7 +214,8 @@ fun DentalCalculatorsV40Screen(lang:String,onBack:()->Unit){
  val pediatricAgent=when(selected){
   0->PediatricDentalAnesthetic.LIDOCAINE
   1->PediatricDentalAnesthetic.ARTICAINE
-  3,4->PediatricDentalAnesthetic.MEPIVACAINE
+  3->PediatricDentalAnesthetic.MEPIVACAINE
+  4->PediatricDentalAnesthetic.MEPIVACAINE_2_WITH_LEVONORDEFRIN
   5->PediatricDentalAnesthetic.BUPIVACAINE
   else->null
  }
