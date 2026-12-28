@@ -257,7 +257,7 @@ private fun medicationKey(m:MedicationRecord)=listOf(m.activeIngredient,m.dose,m
                 anestheticReferences[3].presentation.label->PediatricDentalAnesthetic.ARTICAINE
                 anestheticReferences[4].presentation.label->PediatricDentalAnesthetic.MEPIVACAINE
                 anestheticReferences[5].presentation.label->PediatricDentalAnesthetic.BUPIVACAINE
-                anestheticReferences[7].presentation.label->PediatricDentalAnesthetic.MEPIVACAINE
+                anestheticReferences[7].presentation.label->PediatricDentalAnesthetic.MEPIVACAINE_2_WITH_LEVONORDEFRIN
                 else->null
             }
             val doseLimit=if(weight!=null&&ageYears!=null&&agent!=null) calculatePediatricDentalAnestheticLimit(agent,weight,ageYears) else null
