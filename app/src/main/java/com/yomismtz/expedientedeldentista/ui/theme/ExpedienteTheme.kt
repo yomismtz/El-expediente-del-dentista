@@ -1,12 +1,14 @@
 package com.yomismtz.expedientedeldentista.ui.theme
 
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.LocalMinimumInteractiveComponentSize
 import androidx.compose.material3.Typography
 import androidx.compose.material3.Shapes
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.unit.dp
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
@@ -16,6 +18,7 @@ import com.yomismtz.expedientedeldentista.settings.CardShapeStyle
 import com.yomismtz.expedientedeldentista.settings.ColorVisionMode
 import com.yomismtz.expedientedeldentista.settings.FontStyle
 import com.yomismtz.expedientedeldentista.settings.TextSizeStyle
+import com.yomismtz.expedientedeldentista.settings.TouchTargetStyle
 
 data class BirdPalette(
     val primary: Color,
@@ -174,6 +177,7 @@ fun ExpedienteTheme(
     textSizeStyle: TextSizeStyle = TextSizeStyle.NORMAL,
     cardShapeStyle: CardShapeStyle = CardShapeStyle.ROUNDED,
     colorVisionMode: ColorVisionMode = ColorVisionMode.STANDARD,
+    touchTargetStyle: TouchTargetStyle = TouchTargetStyle.COMFORT_56,
     content: @Composable () -> Unit
 ) {
     val p = birdPalette(paletteStyle)
@@ -250,5 +254,13 @@ fun ExpedienteTheme(
 
     val radius = when(cardShapeStyle) { CardShapeStyle.SOFT -> 8.dp; CardShapeStyle.ROUNDED -> 18.dp; CardShapeStyle.SQUARE -> 2.dp }
     val shapes = Shapes(extraSmall=RoundedCornerShape(radius), small=RoundedCornerShape(radius), medium=RoundedCornerShape(radius), large=RoundedCornerShape(radius), extraLarge=RoundedCornerShape(radius))
-    MaterialTheme(colorScheme = colors, typography = typography, shapes = shapes, content = content)
+    val minimumTouchSize = when (touchTargetStyle) {
+        TouchTargetStyle.STANDARD_48 -> 48.dp
+        TouchTargetStyle.COMFORT_56 -> 56.dp
+        TouchTargetStyle.LARGE_64 -> 64.dp
+        TouchTargetStyle.EXTRA_LARGE_72 -> 72.dp
+    }
+    CompositionLocalProvider(LocalMinimumInteractiveComponentSize provides minimumTouchSize) {
+        MaterialTheme(colorScheme = colors, typography = typography, shapes = shapes, content = content)
+    }
 }
