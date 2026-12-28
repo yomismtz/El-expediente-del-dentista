@@ -133,11 +133,16 @@ fun evaluateClinicalDecisionV1(
     val allergyLocal = allergy.contains("lidoca") || allergy.contains("mepiv") || allergy.contains("artic") || allergy.contains("bupiv") || allergy.contains("anestes")
 
     fun doseLine(name:String, concentration:String, vasoconstrictor:String, mgKg:Double):String {
-        if (weightKg == null || weightKg <= 0.0) {
-            return "$name $concentration $vasoconstrictor · límite educativo: "+mgKg+" mg/kg. Peso no registrado: no calcular dosis total."
+        if (age >= 18) {
+            return "$name $concentration $vasoconstrictor · en adultos no se calcula una dosis con la tabla pediátrica; consultar la ficha técnica de la presentación exacta."
         }
-        val mg = weightKg * mgKg
-        return "$name $concentration $vasoconstrictor · "+mgKg+" mg/kg × "+("%.1f".format(weightKg))+" kg = "+("%.0f".format(mg))+" mg como límite educativo calculado. Verificar ficha técnica y límites específicos antes de administrar."
+        val ageAdjustedMgKg = if (age < 0.5) mgKg * 0.70 else mgKg
+        if (weightKg == null || weightKg <= 0.0) {
+            return "$name $concentration $vasoconstrictor · referencia pediátrica educativa: "+ageAdjustedMgKg+" mg/kg. Peso no registrado: no calcular dosis total."
+        }
+        val mg = weightKg * ageAdjustedMgKg
+        val infantNote = if (age < 0.5) " Se aplica reducción del 30% para menores de 6 meses." else ""
+        return "$name $concentration $vasoconstrictor · "+ageAdjustedMgKg+" mg/kg × "+("%.1f".format(weightKg))+" kg = "+("%.1f".format(mg))+" mg como límite educativo calculado."+infantNote+" Verificar ficha técnica, dosis acumulada y límites específicos antes de administrar."
     }
 
     val anestheticEs = when {
