@@ -15,8 +15,6 @@ import com.yomismtz.expedientedeldentista.clinical.MedicationRecord
 import com.yomismtz.expedientedeldentista.clinical.PediatricDentalAnesthetic
 import com.yomismtz.expedientedeldentista.clinical.calculatePediatricDentalAnestheticLimit
 import com.yomismtz.expedientedeldentista.clinical.AnestheticCalculationStatus
-import kotlin.math.floor
-import kotlin.math.min
 
 private data class MedicationPresentation(val label:String,val dose:String,val unit:String,val route:String)
 private data class MedicationOption(val generic:String,val presentations:List<MedicationPresentation>)
@@ -81,8 +79,8 @@ private val anestheticReferences=listOf(
         null,null,null,1.8,54.0
     ),
     AnestheticReference(
-        MedicationPresentation("Articaína 4% + epinefrina · cartucho 1.8 mL","72","mg/cartucho","Infiltración/bloqueo"),
-        7.0,null,null,1.8,72.0,17.0,4.0
+        MedicationPresentation("Articaína 4% + epinefrina 1:100,000 · cartucho 1.8 mL","72","mg/cartucho","Infiltración/bloqueo"),
+        7.0,null,null,1.8,72.0,18.0,4.0
     ),
     AnestheticReference(
         MedicationPresentation("Mepivacaína 3% sin vasoconstrictor · cartucho 1.8 mL","54","mg/cartucho","Infiltración/bloqueo"),
@@ -97,8 +95,8 @@ private val anestheticReferences=listOf(
         null,null,null,1.8,72.0
     ),
     AnestheticReference(
-        MedicationPresentation("Mepivacaína 2% + levonordefrina · cartucho 1.8 mL","36","mg/cartucho","Infiltración/bloqueo"),
-        4.4,null,null,1.8,36.0,85.0
+        MedicationPresentation("Mepivacaína 2% + levonordefrina 1:20,000 · cartucho 1.8 mL","36","mg/cartucho","Infiltración/bloqueo"),
+        4.4,null,null,1.8,36.0,90.0
     )
 )
 
