@@ -7,12 +7,15 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-
-private data class LocalAnesthetic(val name:String,val mgPerMl:Double,val cartridgeMl:Double,val maxMgKg:Double?,val maxAbsoluteMg:Double?,val notes:String)
-private val dentalAnestheticsV40=listOf(
- LocalAnesthetic("Lidocaína 2% + epinefrina 1:100,000",20.0,1.8,7.0,500.0,"36 mg de lidocaína + 0.018 mg de epinefrina por cartucho de 1.8 mL. Referencia sistémica: 7 mg/kg o 500 mg; verificar además el límite individual de epinefrina."),
- LocalAnesthetic("Articaína 4% + epinefrina",40.0,1.8,7.0,500.0,"72 mg por cartucho de 1.8 mL. Referencia educativa: 7 mg/kg, máximo 500 mg; confirmar ficha técnica del producto concreto."),
- LocalAnesthetic("Prilocaína 3% + felipresina",30.0,1.8,null,null,"54 mg por cartucho de 1.8 mL. El cuadro nacional documenta 1–2 cartuchos en adultos y 1/2–1 en niños; no se extrapola un máximo mg/kg universal."),
+import com.yomismtz.expedientedeldentista.clinical.PediatricDentalAnesthetic
+import com.yomismtz.expedientedeldentista.clinical.AnestheticCalculationStatus
+import com.yomismtz.expedientedeldentista.clinical.calculatePediatricDentalAnestheticLimit
+ LocalAnesthetic("Lidocaína 2% + epinefrina 1:100,000",20.0,1.8,4.4,null,"Referencia odontopediátrica AAPD: 4.4 mg/kg. Cartucho de 1.8 mL = 36 mg. Confirmar presentación y límite del vasoconstrictor.")
+ LocalAnesthetic("Articaína 4% + epinefrina",40.0,1.8,7.0,null,"Referencia odontopediátrica AAPD: 7 mg/kg. No utilizar en menores de 4 años; cartucho de 1.8 mL = 72 mg.")
+ LocalAnesthetic("Prilocaína 3% + felipresina",30.0,1.8,null,null,"Sin límite pediátrico precargado en la tabla AAPD consultada. No se calcula máximo ni número de cartuchos.")
+ LocalAnesthetic("Mepivacaína 3% sin vasoconstrictor",30.0,1.8,4.4,null,"Referencia odontopediátrica AAPD: 4.4 mg/kg. Cartucho de 1.8 mL = 54 mg.")
+ LocalAnesthetic("Mepivacaína 2% + vasoconstrictor",20.0,1.8,4.4,null,"Referencia odontopediátrica AAPD para mepivacaína: 4.4 mg/kg. Verificar vasoconstrictor y ficha técnica.")
+ LocalAnesthetic("Bupivacaína 0.5% + epinefrina",5.0,1.8,1.3,null,"Referencia odontopediátrica AAPD: 1.3 mg/kg. No recomendada en menores de 12 años; cartucho de 1.8 mL = 9 mg.")
  LocalAnesthetic("Mepivacaína 3%",30.0,1.8,null,null,"54 mg por cartucho de 1.8 mL. El máximo debe verificarse en la ficha técnica de la presentación usada."),
  LocalAnesthetic("Mepivacaína 2% + vasoconstrictor",20.0,1.8,null,null,"36 mg por cartucho de 1.8 mL. Verificar vasoconstrictor y límites en la ficha técnica del producto."),
  LocalAnesthetic("Bupivacaína 0.5%",5.0,1.8,null,175.0,"9 mg por 1.8 mL. El cuadro nacional documenta máximo de dosis única de 175 mg para infiltración regional; confirmar presentación odontológica concreta.")
@@ -192,6 +195,7 @@ private val drugGroupsV40=listOf(
 fun DentalCalculatorsV40Screen(lang:String,onBack:()->Unit){
  var tab by remember{mutableStateOf(0)}
  var weight by rememberRecordState("calculators.anesthetic.weight","")
+ var ageYears by rememberRecordState("calculators.anesthetic.ageYears","")
  var selected by rememberRecordState("calculators.anesthetic.selected",0)
  var medGroup by rememberRecordState<Int?>("calculators.medGroup",null)
  var medDrug by rememberRecordState<Int?>("calculators.medDrug",null)
@@ -207,15 +211,19 @@ fun DentalCalculatorsV40Screen(lang:String,onBack:()->Unit){
  var comboProduct by rememberRecordState("calculators.comboProduct",0)
  var comboVolume by rememberRecordState("calculators.comboVolume","")
  val w=weight.toDoubleOrNull()
+ val age=ageYears.replace(",",".").toDoubleOrNull()
  val anesthetic=dentalAnestheticsV40[selected.coerceIn(0,dentalAnestheticsV40.lastIndex)]
- val mgLimit=when{
-  w!=null&&anesthetic.maxMgKg!=null&&anesthetic.maxAbsoluteMg!=null->minOf(w*anesthetic.maxMgKg,anesthetic.maxAbsoluteMg)
-  w!=null&&anesthetic.maxMgKg!=null->w*anesthetic.maxMgKg
-  anesthetic.maxAbsoluteMg!=null->anesthetic.maxAbsoluteMg
+ val pediatricAgent=when(selected){
+  0->PediatricDentalAnesthetic.LIDOCAINE
+  1->PediatricDentalAnesthetic.ARTICAINE
+  3,4->PediatricDentalAnesthetic.MEPIVACAINE
+  5->PediatricDentalAnesthetic.BUPIVACAINE
   else->null
  }
+ val doseLimit=if(w!=null&&age!=null&&pediatricAgent!=null) calculatePediatricDentalAnestheticLimit(pediatricAgent,w,age) else null
+ val mgLimit=doseLimit?.maxMg
  val mgPerCartridge=anesthetic.mgPerMl*anesthetic.cartridgeMl
- val cartridges=if(mgLimit!=null&&mgPerCartridge>0)mgLimit/mgPerCartridge else null
+ val cartridges=doseLimit?.theoreticalCartridges
  val bmiW=bmiWeight.toDoubleOrNull()
  val bmiH=bmiHeightCm.toDoubleOrNull()?.div(100.0)
  val bmi=if(bmiW!=null&&bmiH!=null&&bmiH>0)bmiW/(bmiH*bmiH) else null
@@ -239,7 +247,9 @@ fun DentalCalculatorsV40Screen(lang:String,onBack:()->Unit){
   }
   if(tab==0){
    item{SectionCard("1 · Paciente"){
-    OutlinedTextField(weight,{weight=it.filter{x->x.isDigit()||x=='.'}.take(6)},label={Text("Peso (kg)")},modifier=Modifier.fillMaxWidth())
+     OutlinedTextField(weight,{weight=it.filter{x->x.isDigit()||x=='.'}.take(6)},label={Text("Peso (kg)")},modifier=Modifier.fillMaxWidth())
+     OutlinedTextField(ageYears,{ageYears=it.filter{x->x.isDigit()||x=='.'||x==','}.take(5)},label={Text("Edad en años (obligatoria)")},modifier=Modifier.fillMaxWidth())
+    }
    }}
    item{SectionCard("2 · Anestésico"){
     ChipChoices(dentalAnestheticsV40.mapIndexed{i,a->a.name to (selected==i)},{selected=it},2)
@@ -247,10 +257,14 @@ fun DentalCalculatorsV40Screen(lang:String,onBack:()->Unit){
    }}
    item{SectionCard("3 · Datos y cálculo automático"){
     Text("Concentración: "+anesthetic.mgPerMl+" mg/mL · cartucho de "+anesthetic.cartridgeMl+" mL · "+"%.1f".format(mgPerCartridge)+" mg/cartucho.",fontWeight=FontWeight.Bold)
-    if(anesthetic.maxMgKg!=null) Text("Referencia seleccionada: "+anesthetic.maxMgKg+" mg/kg"+(anesthetic.maxAbsoluteMg?.let{" · máximo absoluto "+it.toInt()+" mg"}?:""))
-    Text(if(mgLimit==null)"Esta presentación no tiene un límite mg/kg precargado verificable; consulta su ficha técnica." else "Límite matemático por anestésico local: %.1f mg".format(mgLimit),fontWeight=FontWeight.Bold)
-    Text(if(cartridges==null)"No se calcula número de cartuchos para esta presentación." else "Equivalencia teórica por anestésico local: %.2f cartuchos".format(cartridges),fontWeight=FontWeight.Bold)
-    Text("Revisa también vasoconstrictor, edad, comorbilidades, interacciones y ficha técnica. La app no decide cuántos cartuchos administrar.")
+    Text(if(doseLimit==null) "Captura peso y edad. Esta herramienta aplica exclusivamente referencias pediátricas AAPD." else doseLimit.note)
+    if(doseLimit?.status==AnestheticCalculationStatus.VALID){
+     Text("Referencia AAPD: %.1f mg/kg".format(doseLimit.appliedMgPerKg),fontWeight=FontWeight.Bold)
+     Text("Límite máximo educativo: %.1f mg".format(mgLimit),fontWeight=FontWeight.Bold)
+     Text("Equivalencia matemática: %.2f cartuchos; cartuchos completos teóricos: %d".format(cartridges,doseLimit.wholeCartridges),fontWeight=FontWeight.Bold)
+    } else if(doseLimit!=null) Text(doseLimit.note,fontWeight=FontWeight.Bold)
+    if(pediatricAgent==null) Text("No se calcula esta presentación porque no hay un límite pediátrico AAPD precargado para ella.")
+    Text("No es una dosis objetivo ni una indicación para administrar. Considerar dosis acumulada de anestésicos, sedación, sitio de inyección, vasoconstrictor, comorbilidades y ficha técnica. En adultos esta tabla no aplica.")
    }}
   }else if(tab==1){
    item{SectionCard("1 · Selecciona grupo farmacológico"){
