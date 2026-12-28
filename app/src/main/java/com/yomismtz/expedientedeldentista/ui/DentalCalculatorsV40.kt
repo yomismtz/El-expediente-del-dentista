@@ -248,7 +248,6 @@ fun DentalCalculatorsV40Screen(lang:String,onBack:()->Unit){
    item{SectionCard("1 · Paciente"){
      OutlinedTextField(weight,{weight=it.filter{x->x.isDigit()||x=='.'}.take(6)},label={Text("Peso (kg)")},modifier=Modifier.fillMaxWidth())
      OutlinedTextField(ageYears,{ageYears=it.filter{x->x.isDigit()||x=='.'||x==','}.take(5)},label={Text("Edad en años (obligatoria)")},modifier=Modifier.fillMaxWidth())
-    }
    }}
    item{SectionCard("2 · Anestésico"){
     ChipChoices(dentalAnestheticsV40.mapIndexed{i,a->a.name to (selected==i)},{selected=it},2)
