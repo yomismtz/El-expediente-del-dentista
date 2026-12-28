@@ -21,6 +21,11 @@ enum class FontStyle { MODERN, ROUNDED, ACADEMIC, ACCESSIBLE, CLASSIC, HANDWRITT
 
 enum class ColorVisionMode { STANDARD, RED_GREEN, BLUE_YELLOW, MONOCHROME }
 
+/** Minimum physical hit area for interactive controls. 48dp is the Android accessibility baseline. */
+enum class TouchTargetStyle {
+    STANDARD_48, COMFORT_56, LARGE_64, EXTRA_LARGE_72
+}
+
 enum class TextSizeStyle(val multiplier: Float) {
     SMALL(0.90f),
     NORMAL(1.00f),
@@ -37,6 +42,7 @@ data class AppPreferences(
     val textSizeStyle: TextSizeStyle = TextSizeStyle.NORMAL,
     val cardShapeStyle: CardShapeStyle = CardShapeStyle.ROUNDED,
     val colorVisionMode: ColorVisionMode = ColorVisionMode.STANDARD,
+    val touchTargetStyle: TouchTargetStyle = TouchTargetStyle.COMFORT_56,
     val languageTag: String = "es"
 )
 
@@ -52,6 +58,7 @@ class SettingsStore(context: Context) {
         textSizeStyle = enumValueOrDefault(prefs.getString(KEY_TEXT_SIZE, null), TextSizeStyle.NORMAL),
         cardShapeStyle = enumValueOrDefault(prefs.getString(KEY_CARD_SHAPE, null), CardShapeStyle.ROUNDED),
         colorVisionMode = enumValueOrDefault(prefs.getString(KEY_COLOR_VISION, null), ColorVisionMode.STANDARD),
+        touchTargetStyle = enumValueOrDefault(prefs.getString(KEY_TOUCH_TARGET, null), TouchTargetStyle.COMFORT_56),
         languageTag = prefs.getString(KEY_LANGUAGE, "es") ?: "es"
     )
 
@@ -74,6 +81,7 @@ class SettingsStore(context: Context) {
             .putString(KEY_TEXT_SIZE, value.textSizeStyle.name)
             .putString(KEY_CARD_SHAPE, value.cardShapeStyle.name)
             .putString(KEY_COLOR_VISION, value.colorVisionMode.name)
+            .putString(KEY_TOUCH_TARGET, value.touchTargetStyle.name)
             .putString(KEY_LANGUAGE, value.languageTag)
             .apply()
     }
@@ -91,6 +99,7 @@ class SettingsStore(context: Context) {
         const val KEY_TEXT_SIZE = "text_size_style"
         const val KEY_CARD_SHAPE = "card_shape_style"
         const val KEY_COLOR_VISION = "color_vision_mode"
+        const val KEY_TOUCH_TARGET = "touch_target_style"
         const val KEY_LANGUAGE = "language_tag"
     }
 }
