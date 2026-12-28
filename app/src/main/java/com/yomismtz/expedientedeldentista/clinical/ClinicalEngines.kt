@@ -176,22 +176,24 @@ object ClinicalEngines {
     }
 
     fun pulpalDiagnosis(a: PulpalAssessment): DiagnosisResult {
+        // A single sensibility result or deep lesion is not enough to establish a definitive pulpal diagnosis.
+        // Correlate with control teeth, symptom history, examination and diagnostic-quality radiographs.
         val pulpal = when {
             a.previousRootCanal -> "previously_treated"
             a.previousPartialEndo -> "previously_initiated"
-            a.sensitivityNegative -> "necrosis"
-            a.spontaneousPain || a.nightPain || a.coldLingering || (a.heatPositive && a.coldPositive) -> "irreversible"
-            a.coldPositive || a.sweetsPain -> "reversible"
-            a.deepCariesOrExposure -> "irreversible_asymptomatic"
+            a.sensitivityNegative && (a.deepCariesOrExposure || a.apicalRadiolucency || a.widenedPdl || a.fistula || a.swelling) -> "necrosis"
+            a.spontaneousPain || a.nightPain || a.coldLingering -> "irreversible"
+            a.coldPositive && a.sweetsPain && !a.coldLingering -> "reversible"
             else -> "not_evaluated"
         }
 
+        // Swelling alone cannot establish an acute apical abscess: rapid onset and purulence
+        // must be assessed clinically. A sinus tract alone also requires confirmation of pulpal origin.
         val apical = when {
-            a.fistula -> "chronic_abscess"
-            a.swelling && (a.sensitivityNegative || a.apicalRadiolucency) -> "acute_abscess"
+            a.fistula && a.sensitivityNegative -> "chronic_abscess"
             a.apicalRadiopacity -> "condensing_osteitis"
             (a.percussionPain || a.palpationPain) -> "symptomatic_apical"
-            a.apicalRadiolucency && !a.percussionPain && !a.palpationPain -> "asymptomatic_apical"
+            a.apicalRadiolucency && a.sensitivityNegative && !a.percussionPain && !a.palpationPain -> "asymptomatic_apical"
             else -> "not_evaluated_apical"
         }
 
