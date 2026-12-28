@@ -12,6 +12,9 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.yomismtz.expedientedeldentista.clinical.EducationalSession
 import com.yomismtz.expedientedeldentista.clinical.MedicationRecord
+import com.yomismtz.expedientedeldentista.clinical.PediatricDentalAnesthetic
+import com.yomismtz.expedientedeldentista.clinical.calculatePediatricDentalAnestheticLimit
+import com.yomismtz.expedientedeldentista.clinical.AnestheticCalculationStatus
 import kotlin.math.floor
 import kotlin.math.min
 
@@ -27,7 +30,8 @@ private data class AnestheticReference(
     val absoluteMaxLabel: String?,
     val cartridgeVolumeMl: Double?,
     val cartridgeMg: Double?,
-    val vasoconstrictorMicrogramsPerCartridge: Double? = null
+    val vasoconstrictorMicrogramsPerCartridge: Double? = null,
+    val minimumAgeYears: Double = 0.0
 )
 
 private val medicationCatalog=listOf(
@@ -66,35 +70,35 @@ private val frequencyOptions=listOf("Dosis única","Cada 6 horas","Cada 8 horas"
 private val anestheticReferences=listOf(
     AnestheticReference(
         MedicationPresentation("Lidocaína 2% + epinefrina 1:100,000 · cartucho 1.8 mL","36","mg/cartucho","Infiltración/bloqueo"),
-        7.0,500.0,"máximo absoluto de referencia 500 mg",1.8,36.0,18.0
+        4.4,null,null,1.8,36.0,18.0
     ),
     AnestheticReference(
         MedicationPresentation("Lidocaína 2% sin vasoconstrictor","20","mg/mL","Infiltración/bloqueo"),
-        4.5,300.0,"máximo absoluto de referencia 300 mg",null,null
+        null,null,null,null,null
     ),
     AnestheticReference(
         MedicationPresentation("Prilocaína 3% + felipresina · cartucho 1.8 mL","54","mg/cartucho","Infiltración"),
-        8.0,null,null,1.8,54.0
+        null,null,null,1.8,54.0
     ),
     AnestheticReference(
         MedicationPresentation("Articaína 4% + epinefrina · cartucho 1.8 mL","72","mg/cartucho","Infiltración/bloqueo"),
-        7.0,500.0,"máximo absoluto de referencia 500 mg",1.8,72.0
+        7.0,null,null,1.8,72.0,17.0,4.0
     ),
     AnestheticReference(
         MedicationPresentation("Mepivacaína 3% sin vasoconstrictor · cartucho 1.8 mL","54","mg/cartucho","Infiltración/bloqueo"),
-        6.6,270.0,"máximo absoluto de la referencia dental consultada 270 mg",1.8,54.0
+        4.4,null,null,1.8,54.0
     ),
     AnestheticReference(
-        MedicationPresentation("Bupivacaína 0.5% + vasoconstrictor · cartucho 1.8 mL","9","mg/cartucho","Bloqueo"),
-        null,90.0,"máximo dental de referencia 90 mg por sesión",1.8,9.0
+        MedicationPresentation("Bupivacaína 0.5% + epinefrina · cartucho 1.8 mL","9","mg/cartucho","Bloqueo"),
+        1.3,null,null,1.8,9.0,9.0,12.0
     ),
     AnestheticReference(
         MedicationPresentation("Articaína 4% sin vasoconstrictor · cartucho 1.8 mL","72","mg/cartucho","Infiltración/bloqueo"),
-        7.0,500.0,"máximo absoluto de referencia 500 mg",1.8,72.0
+        null,null,null,1.8,72.0
     ),
     AnestheticReference(
         MedicationPresentation("Mepivacaína 2% + levonordefrina · cartucho 1.8 mL","36","mg/cartucho","Infiltración/bloqueo"),
-        6.6,180.0,"máximo absoluto de la referencia dental consultada 180 mg",1.8,36.0
+        4.4,null,null,1.8,36.0,85.0
     )
 )
 
@@ -129,6 +133,7 @@ private fun medicationKey(m:MedicationRecord)=listOf(m.activeIngredient,m.dose,m
 
     val medications=session.medicationsStructured
     val weight=weightText.replace(",","." ).toDoubleOrNull()
+    val ageYears=session.profile.age.replace(",",".").toDoubleOrNull()
     val pediatricGuide=selectedMedication?.generic?.let{pediatricDoseGuides[it]}
     val pediatricRange=when(selectedMedication?.generic){
         "Paracetamol"->weight?.let{w->String.format("%.1f–%.1f mg por dosis",w*10,w*15)}
@@ -247,16 +252,20 @@ private fun medicationKey(m:MedicationRecord)=listOf(m.activeIngredient,m.dose,m
 
         selectedAnesthetic?.let{reference->
             val anesthetic=reference.presentation
-            val weightBasedMg=if(weight!=null&&reference.mgPerKg!=null)weight*reference.mgPerKg else null
-            val effectiveMaxMg=when{
-                weightBasedMg!=null&&reference.absoluteMaxMg!=null->min(weightBasedMg,reference.absoluteMaxMg)
-                weightBasedMg!=null->weightBasedMg
-                reference.absoluteMaxMg!=null->reference.absoluteMaxMg
+            val agent=when(anesthetic.label){
+                anestheticReferences[0].presentation.label->PediatricDentalAnesthetic.LIDOCAINE
+                anestheticReferences[3].presentation.label->PediatricDentalAnesthetic.ARTICAINE
+                anestheticReferences[4].presentation.label->PediatricDentalAnesthetic.MEPIVACAINE
+                anestheticReferences[5].presentation.label->PediatricDentalAnesthetic.BUPIVACAINE
+                anestheticReferences[7].presentation.label->PediatricDentalAnesthetic.MEPIVACAINE
                 else->null
             }
-            val weightBasedCartridges=if(weightBasedMg!=null&&reference.cartridgeMg!=null)weightBasedMg/reference.cartridgeMg else null
-            val effectiveCartridges=if(effectiveMaxMg!=null&&reference.cartridgeMg!=null)effectiveMaxMg/reference.cartridgeMg else null
-            val wholeCartridges=effectiveCartridges?.let{floor(it).toInt()}
+            val doseLimit=if(weight!=null&&ageYears!=null&&agent!=null) calculatePediatricDentalAnestheticLimit(agent,weight,ageYears) else null
+            val weightBasedMg=doseLimit?.maxMg
+            val effectiveMaxMg=doseLimit?.maxMg
+            val weightBasedCartridges=doseLimit?.theoreticalCartridges
+            val effectiveCartridges=doseLimit?.theoreticalCartridges
+            val wholeCartridges=doseLimit?.wholeCartridges
             val limitingReason=when{
                 weightBasedMg!=null&&reference.absoluteMaxMg!=null&&reference.absoluteMaxMg<weightBasedMg->reference.absoluteMaxLabel
                 reference.absoluteMaxMg!=null&&weightBasedMg==null->reference.absoluteMaxLabel
@@ -270,9 +279,14 @@ private fun medicationKey(m:MedicationRecord)=listOf(m.activeIngredient,m.dose,m
                     Text(tr(lang,"Concentración","Strength")+": "+anesthetic.dose+" "+anesthetic.unit)
                     Text(tr(lang,"Vía/técnica","Route/technique")+": "+anesthetic.route)
 
-                    reference.mgPerKg?.let{
-                        Text(tr(lang,"Referencia de máximo por peso","Weight-based maximum reference")+": "+String.format("%.1f",it)+" mg/kg")
-                        weightBasedMg?.let{mg->Text(tr(lang,"Máximo calculado por peso","Weight-based calculated maximum")+": "+String.format("%.1f",mg)+" mg")}
+                    if(doseLimit==null) {
+                        Text(tr(lang,"Para calcular se requiere edad registrada en el expediente y peso válido. Esta tabla es exclusivamente pediátrica.","Calculation requires age recorded in the patient record and a valid weight. This table is pediatric only."))
+                    } else if(doseLimit.status==AnestheticCalculationStatus.VALID) {
+                        Text(tr(lang,"Referencia máxima AAPD","AAPD maximum reference")+": "+String.format("%.1f",doseLimit.appliedMgPerKg)+" mg/kg")
+                        weightBasedMg?.let{mg->Text(tr(lang,"Máximo educativo calculado","Calculated educational maximum")+": "+String.format("%.1f",mg)+" mg")}
+                        Text(doseLimit.note)
+                    } else {
+                        Text(doseLimit.note,fontWeight=FontWeight.Bold)
                     }
 
                     reference.absoluteMaxMg?.let{
@@ -298,8 +312,8 @@ private fun medicationKey(m:MedicationRecord)=listOf(m.activeIngredient,m.dose,m
                     }
 
                     Text(tr(lang,"Peso registrado: ","Recorded weight: ")+weightLabel+" kg.")
-                    Text(tr(lang,"La cifra es un máximo teórico educativo, no una indicación de cuántos cartuchos debe recibir el paciente. La ficha técnica del producto, la edad, el estado clínico, la técnica, las interacciones, el vasoconstrictor y los límites locales pueden reducir el máximo aplicable.","This is an educational theoretical maximum, not an instruction for how many cartridges to administer. Product labeling, age, clinical status, technique, interactions, vasoconstrictor and local limits may reduce the applicable maximum."))
-                    Text(tr(lang,"Fuente de referencia revisada: COFEPRIS cuando existe presentación mexicana identificable y fichas técnicas/etiquetado farmacológico para los límites de dosis. Verificar siempre la presentación concreta antes de usar el cálculo.","Reference sources reviewed: COFEPRIS when an identifiable Mexican presentation exists and drug labeling/product information for dose limits. Always verify the exact presentation before using the calculation."))
+                    Text(tr(lang,"El resultado es un límite máximo educativo, no una dosis objetivo ni una indicación para administrar. Si se combinan anestésicos locales, sus dosis deben contabilizarse conjuntamente y no exceder el límite más bajo aplicable. Verificar ficha técnica, sedación, sitio de inyección, vasoconstrictor y estado clínico.","This is an educational maximum, not a target dose or administration instruction. If local anesthetics are combined, count their doses together and do not exceed the lowest applicable limit. Verify labeling, sedation, injection site, vasoconstrictor and clinical status."))
+                    Text(tr(lang,"Referencia pediátrica: AAPD, Use of Local Anesthesia for Pediatric Dental Patients, Reference Manual of Pediatric Dentistry 2026. Los límites adultos y las presentaciones no incluidas requieren su propia ficha técnica; esta pantalla no calcula dosis para adultos.","Pediatric reference: AAPD, Use of Local Anesthesia for Pediatric Dental Patients, Reference Manual of Pediatric Dentistry 2026. Adult limits and unlisted presentations require their own labeling; this screen does not calculate adult doses."))
                 }
             }
         }
