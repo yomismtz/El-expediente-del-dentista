@@ -9,10 +9,10 @@ enum class PaletteStyle { WOOD, CLINICAL_GREEN, DENTAL_BLUE, WINE, SAGE, MONO }
 
 /** Paletas nuevas de la interfaz YSM. */
 enum class BirdPaletteStyle {
-    AGAPORNI, TUCAN, NINFA, BUHO, CUERVO, GUACAMAYA,
-    PAVO_REAL, COLIBRI, QUETZAL, GALLO, PERRO, GATO,
-    CONEJO, ELEFANTE, DELFIN, MURCIELAGO_NOCHE, PANDA_MONO,
-    SERPIENTE, IGUANA, RANA_VERDE, AJOLOTE, ABEJA_CONTRASTE, FAISAN, ZANCUDO
+    AGAPORNI, AVESTRUZ, BUHO_REAL, BUITRE, CARDENAL, CISNE, COLIBRI, COLORIN,
+    CONDOR, CUERVO, FAISAN, FLAMENCO, GALLO, GUACAMAYA_ROJA, GUACAMAYO_AZUL,
+    LORO_CABEZA_AMARILLA, NINFA, PAJARO_CARPINTERO, PALOMA, PATO_ANADE,
+    PAVO_REAL, PELICANO, QUETZAL, TANGARA, TUCAN
 }
 
 enum class CardShapeStyle { SOFT, ROUNDED, SQUARE }
@@ -57,8 +57,10 @@ class SettingsStore(context: Context) {
 
     private fun loadBirdPalette(): BirdPaletteStyle {
         val stored = prefs.getString(KEY_BIRD_PALETTE, null)
-        // Las antiguas variantes de perro se conservan como la nueva paleta unificada.
-        if (stored == "PUG" || stored == "POMERANIA") return BirdPaletteStyle.PERRO
+        // Las preferencias de mascotas anteriores se migran a la paleta de ave predeterminada.
+        if (stored == "PUG" || stored == "POMERANIA") {
+            return BirdPaletteStyle.AGAPORNI
+        }
         return stored?.let { runCatching { BirdPaletteStyle.valueOf(it) }.getOrNull() } ?: BirdPaletteStyle.AGAPORNI
     }
 

@@ -27,80 +27,114 @@ data class BirdPalette(
     val onSurface: Color,
     val primaryContainer: Color,
     val secondaryContainer: Color,
-    val outline: Color
+    val outline: Color,
+    val accent1: Color = primary,
+    val accent2: Color = secondary,
+    val accent3: Color = tertiary,
+    val accent4: Color = primaryContainer
 )
 
-val BirdPaletteChoices: List<BirdPaletteStyle> = BirdPaletteStyle.entries.sortedBy { paletteDisplayName(it, "es").lowercase() }
+val BirdPaletteChoices: List<BirdPaletteStyle> = listOf(
+    BirdPaletteStyle.AGAPORNI,
+    BirdPaletteStyle.AVESTRUZ,
+    BirdPaletteStyle.BUHO_REAL,
+    BirdPaletteStyle.BUITRE,
+    BirdPaletteStyle.CARDENAL,
+    BirdPaletteStyle.CISNE,
+    BirdPaletteStyle.COLIBRI,
+    BirdPaletteStyle.COLORIN,
+    BirdPaletteStyle.CONDOR,
+    BirdPaletteStyle.CUERVO,
+    BirdPaletteStyle.FAISAN,
+    BirdPaletteStyle.FLAMENCO,
+    BirdPaletteStyle.GALLO,
+    BirdPaletteStyle.GUACAMAYA_ROJA,
+    BirdPaletteStyle.GUACAMAYO_AZUL,
+    BirdPaletteStyle.LORO_CABEZA_AMARILLA,
+    BirdPaletteStyle.NINFA,
+    BirdPaletteStyle.PAJARO_CARPINTERO,
+    BirdPaletteStyle.PALOMA,
+    BirdPaletteStyle.PATO_ANADE,
+    BirdPaletteStyle.PAVO_REAL,
+    BirdPaletteStyle.PELICANO,
+    BirdPaletteStyle.QUETZAL,
+    BirdPaletteStyle.TANGARA,
+    BirdPaletteStyle.TUCAN
+)
 
 fun paletteDisplayName(style: BirdPaletteStyle, lang: String = "es"): String = when (style) {
-    BirdPaletteStyle.AGAPORNI -> if(lang=="en") "Green lovebird" else "Agaporni verde"
-    BirdPaletteStyle.TUCAN -> if(lang=="en") "Toucan" else "Tucán"
-    BirdPaletteStyle.NINFA -> if(lang=="en") "Cockatiel" else "Ninfa"
-    BirdPaletteStyle.BUHO -> if(lang=="en") "Owl" else "Búho"
-    BirdPaletteStyle.CUERVO -> if(lang=="en") "Raven" else "Cuervo"
-    BirdPaletteStyle.GUACAMAYA -> if(lang=="en") "Macaw" else "Guacamayo"
-    BirdPaletteStyle.PAVO_REAL -> if(lang=="en") "Peacock" else "Pavo real"
-    BirdPaletteStyle.COLIBRI -> if(lang=="en") "Hummingbird" else "Colibrí"
+    BirdPaletteStyle.AGAPORNI -> if (lang == "en") "Lovebird" else "Agaporni"
+    BirdPaletteStyle.AVESTRUZ -> if (lang == "en") "Ostrich" else "Avestruz"
+    BirdPaletteStyle.BUHO_REAL -> if (lang == "en") "Eagle owl" else "Búho real"
+    BirdPaletteStyle.BUITRE -> if (lang == "en") "Vulture" else "Buitre"
+    BirdPaletteStyle.CARDENAL -> if (lang == "en") "Cardinal" else "Cardenal"
+    BirdPaletteStyle.CISNE -> if (lang == "en") "Swan" else "Cisne"
+    BirdPaletteStyle.COLIBRI -> if (lang == "en") "Hummingbird" else "Colibrí"
+    BirdPaletteStyle.COLORIN -> if (lang == "en") "Painted bunting" else "Colorín"
+    BirdPaletteStyle.CONDOR -> if (lang == "en") "Andean condor" else "Cóndor"
+    BirdPaletteStyle.CUERVO -> if (lang == "en") "Raven" else "Cuervo"
+    BirdPaletteStyle.FAISAN -> if (lang == "en") "Pheasant" else "Faisán"
+    BirdPaletteStyle.FLAMENCO -> if (lang == "en") "Flamingo" else "Flamenco"
+    BirdPaletteStyle.GALLO -> if (lang == "en") "Rooster" else "Gallo"
+    BirdPaletteStyle.GUACAMAYA_ROJA -> if (lang == "en") "Scarlet macaw" else "Guacamaya roja"
+    BirdPaletteStyle.GUACAMAYO_AZUL -> if (lang == "en") "Blue-and-yellow macaw" else "Guacamayo azul y amarillo"
+    BirdPaletteStyle.LORO_CABEZA_AMARILLA -> if (lang == "en") "Yellow-headed parrot" else "Loro cabeza amarilla"
+    BirdPaletteStyle.NINFA -> if (lang == "en") "Cockatiel" else "Ninfa"
+    BirdPaletteStyle.PAJARO_CARPINTERO -> if (lang == "en") "Woodpecker" else "Pájaro carpintero"
+    BirdPaletteStyle.PALOMA -> if (lang == "en") "Dove" else "Paloma"
+    BirdPaletteStyle.PATO_ANADE -> if (lang == "en") "Mallard" else "Pato ánade"
+    BirdPaletteStyle.PAVO_REAL -> if (lang == "en") "Peacock" else "Pavo real"
+    BirdPaletteStyle.PELICANO -> if (lang == "en") "Pelican" else "Pelícano"
     BirdPaletteStyle.QUETZAL -> "Quetzal"
-    BirdPaletteStyle.GALLO -> if(lang=="en") "Rooster" else "Gallo"
-    BirdPaletteStyle.PERRO -> if(lang=="en") "Dog" else "Perro"
-    BirdPaletteStyle.GATO -> if(lang=="en") "Cat" else "Gato"
-    BirdPaletteStyle.CONEJO -> if(lang=="en") "Rabbit" else "Conejo"
-    BirdPaletteStyle.ELEFANTE -> if(lang=="en") "Elephant" else "Elefante"
-    BirdPaletteStyle.DELFIN -> if(lang=="en") "Dolphin" else "Delfín"
-    BirdPaletteStyle.MURCIELAGO_NOCHE -> if(lang=="en") "Bat" else "Murciélago"
-    BirdPaletteStyle.PANDA_MONO -> "Panda"
-    BirdPaletteStyle.SERPIENTE -> if(lang=="en") "Snake" else "Serpiente"
-    BirdPaletteStyle.IGUANA -> "Iguana"
-    BirdPaletteStyle.RANA_VERDE -> if(lang=="en") "Frog" else "Rana"
-    BirdPaletteStyle.AJOLOTE -> if(lang=="en") "Axolotl" else "Ajolote"
-    BirdPaletteStyle.ABEJA_CONTRASTE -> if(lang=="en") "Bee" else "Abeja"
-    BirdPaletteStyle.FAISAN -> if(lang=="en") "Pheasant" else "Faisán"
-    BirdPaletteStyle.ZANCUDO -> if(lang=="en") "Mosquito" else "Zancudo"
+    BirdPaletteStyle.TANGARA -> if (lang == "en") "Paradise tanager" else "Tángara del paraíso"
+    BirdPaletteStyle.TUCAN -> if (lang == "en") "Toucan" else "Tucán"
 }
 
 fun birdPalette(style: BirdPaletteStyle): BirdPalette {
-    fun p(a:Long,b:Long,c:Long,bg:Long,pc:Long,sc:Long,on:Long=0xFF29232AL)=BirdPalette(Color(a),Color.White,Color(b),Color(c),Color(bg),Color(bg).copy(alpha=0.88f),Color(on),Color(pc),Color(sc),Color(a).copy(alpha=0.55f))
-    return when(style){
-        BirdPaletteStyle.AGAPORNI -> BirdPalette(Color(0xFF78B77A),Color.White,Color(0xFFF3D77A),Color(0xFFF29A5A),Color(0xFFF4FAEF),Color(0xFFFFFCFF),Color(0xFF173B63),Color(0xFFCFE8C8),Color(0xFF8ECBE3),Color(0xFF008C95))
-        BirdPaletteStyle.TUCAN -> p(0xFFF2C230,0xFF202124,0xFFF28C28,0xFFFFFAE8,0xFFFFED9B,0xFFE4E4E4,0xFF59400A)
-        BirdPaletteStyle.NINFA -> p(0xFF74777D,0xFFF0C83F,0xFFF28B35,0xFFFAF9F2,0xFFE6E7E8,0xFFFFF0AD,0xFF41434A)
-        BirdPaletteStyle.BUHO -> p(0xFF76513D,0xFFD8B98C,0xFF9A714F,0xFFFFF8F0,0xFFEAD9CA,0xFFF5E7CF,0xFF55351F)
-        BirdPaletteStyle.CUERVO -> p(0xFF5D4388,0xFF191820,0xFF8870AE,0xFFF5F2F8,0xFFE7DFF2,0xFFDCD9E1,0xFF302044)
-        BirdPaletteStyle.GUACAMAYA -> p(0xFFC72E36,0xFF2874C6,0xFFF2C438,0xFFFFF5F3,0xFFFFD9DC,0xFFD8E9FC,0xFF5A2027)
-        BirdPaletteStyle.PERRO -> p(0xFF8B6F47,0xFF2F2925,0xFFE7C79A,0xFFF7F0E5,0xFFD8C19F,0xFFB8A58C,0xFF49331F)
-        BirdPaletteStyle.GATO -> p(0xFF53606D,0xFFB35C88,0xFF6F4C8E,0xFFF1EDF5,0xFFCBD3DC,0xFFE5BED1,0xFF34404D)
-        BirdPaletteStyle.CONEJO -> p(0xFFD05B91,0xFFF6C5D8,0xFF7D5A8C,0xFFFFEAF3,0xFFFFBCD5,0xFFE8D4F0,0xFF63334F)
-        BirdPaletteStyle.ELEFANTE -> p(0xFF596875,0xFF93A4B0,0xFF345E7A,0xFFEAF0F3,0xFFC8D2D9,0xFFD3E4EE,0xFF354957)
-        BirdPaletteStyle.SERPIENTE -> p(0xFF6B8E23,0xFFD4E157,0xFF274E13,0xFFF0F5CF,0xFFC8DB72,0xFFE3ED9A,0xFF354719)
-        BirdPaletteStyle.IGUANA -> p(0xFF177245,0xFF56B870,0xFF8B6F47,0xFFE5F3E8,0xFFAED9B8,0xFFD7C8A9,0xFF194B35)
-        BirdPaletteStyle.DELFIN -> p(0xFF1F8DBA,0xFF62D0D9,0xFF0E5F88,0xFFE2F7FA,0xFFAEE5EC,0xFFC8F2F1,0xFF174B63)
-        BirdPaletteStyle.AJOLOTE -> p(0xFFD77FA8,0xFF8056A5,0xFFF0A7C6,0xFFFFF4FA,0xFFF7DCE9,0xFFE9DDF3,0xFF61344F)
-        BirdPaletteStyle.PAVO_REAL -> p(0xFF176A9A,0xFF138C7A,0xFFB99132,0xFFF0F8FA,0xFFD4EAF4,0xFFD6F1EA,0xFF17495A)
-        BirdPaletteStyle.COLIBRI -> p(0xFF8A3FA8,0xFF1BA89C,0xFFD85A9D,0xFFF8F2FA,0xFFEBDCF4,0xFFD5F2ED,0xFF4B285C)
-        BirdPaletteStyle.QUETZAL -> p(0xFF087C62,0xFF15A69B,0xFFC43E58,0xFFF0FAF6,0xFFD2F1E5,0xFFD4F4F0,0xFF174A3F)
-        BirdPaletteStyle.RANA_VERDE -> p(0xFF16803A,0xFF8BC34A,0xFFF4D03F,0xFFE6F4D7,0xFFB7DD8A,0xFFFFE58A,0xFF28502B)
-        BirdPaletteStyle.MURCIELAGO_NOCHE -> BirdPalette(Color(0xFF243B66),Color.White,Color(0xFF536D9B),Color(0xFF7184AD),Color(0xFFEFF3FA),Color(0xFFF8FAFD),Color(0xFF17243D),Color(0xFFD9E2F1),Color(0xFFE4EAF4),Color(0xFF71809A))
-        BirdPaletteStyle.PANDA_MONO -> BirdPalette(Color(0xFF303030),Color.White,Color(0xFF666666),Color(0xFF8A8A8A),Color(0xFFF5F5F5),Color.White,Color(0xFF344047),Color(0xFFE2E2E2),Color(0xFFECECEC),Color(0xFF777777))
-        BirdPaletteStyle.ABEJA_CONTRASTE -> BirdPalette(Color(0xFF111111),Color.White,Color(0xFFFFD600),Color(0xFF005BBB),Color.White,Color.White,Color(0xFF493B00),Color(0xFFFFE766),Color(0xFFDDEBFF),Color(0xFF777777))
-        BirdPaletteStyle.GALLO -> p(0xFF145DA0,0xFFF8FAFC,0xFFC62828,0xFFF1F6FB,0xFFB9D7EF,0xFFF2C2C2,0xFF183B60)
-        BirdPaletteStyle.FAISAN -> p(0xFF8C3F2B,0xFF2F6B45,0xFFD9A441,0xFFFFF4E8,0xFFE9C6A5,0xFFD6E8D2,0xFF572D20)
-        BirdPaletteStyle.ZANCUDO -> p(0xFF455A64,0xFF26A69A,0xFF90A4AE,0xFFEEF5F5,0xFFC9E5E1,0xFFDCE6EA,0xFF29444B)
+    fun p(
+        a: Long, b: Long, c: Long, bg: Long, pc: Long, sc: Long, on: Long,
+        x1: Long, x2: Long, x3: Long, x4: Long
+    ) = BirdPalette(
+        primary = Color(a), onPrimary = Color.White, secondary = Color(b), tertiary = Color(c),
+        background = Color(bg), surface = Color(0xFFFFFEFC), onSurface = Color(on),
+        primaryContainer = Color(pc), secondaryContainer = Color(sc), outline = Color(a).copy(alpha = 0.62f),
+        accent1 = Color(x1), accent2 = Color(x2), accent3 = Color(x3), accent4 = Color(x4)
+    )
+    return when (style) {
+        BirdPaletteStyle.AGAPORNI -> p(0xFF287A43,0xFFE6B82E,0xFFED7438,0xFFF3FAEF,0xFFD5EBCB,0xFFFFE8A3,0xFF173B26,0xFF69B85D,0xFFB9D94B,0xFF3C9BCB,0xFF8A5A35)
+        BirdPaletteStyle.AVESTRUZ -> p(0xFF66513D,0xFFB58B5A,0xFF7D8790,0xFFFAF5EE,0xFFE9D9C5,0xFFDCE2E6,0xFF382B20,0xFF292522,0xFFC8B7A2,0xFF8D6B4A,0xFFE2C9A5)
+        BirdPaletteStyle.BUHO_REAL -> p(0xFF62452F,0xFFD5B47A,0xFF9A6B42,0xFFFAF5EC,0xFFE8D8C1,0xFFF3E5C8,0xFF382719,0xFFB98752,0xFF7B5A43,0xFFDFCEAD,0xFF4B5664)
+        BirdPaletteStyle.BUITRE -> p(0xFF4C5962,0xFFB6A58B,0xFF7C8A75,0xFFF3F5F3,0xFFDCE2E3,0xFFE8E2D5,0xFF26343A,0xFF343B3D,0xFF8E9A9E,0xFF6C7760,0xFFC6BBA7)
+        BirdPaletteStyle.CARDENAL -> p(0xFF9E1B32,0xFF315C3A,0xFFE0B64B,0xFFFFF4F1,0xFFF4D5D9,0xFFDCEBDD,0xFF4B1720,0xFFCF354C,0xFF7E1628,0xFF3D7B4A,0xFFF0D47A)
+        BirdPaletteStyle.CISNE -> p(0xFF526A80,0xFFE4B94F,0xFF9AAFC0,0xFFF2F7FA,0xFFDCE7EF,0xFFFFEFC2,0xFF243747,0xFFFFFFFF,0xFFB7C8D6,0xFF647D91,0xFFE7D8B8)
+        BirdPaletteStyle.COLIBRI -> p(0xFF6A2F9B,0xFF0A9C91,0xFFD94B9A,0xFFFAF3FC,0xFFEBDCF4,0xFFD2F1E9,0xFF3B1D55,0xFF24B9B0,0xFFB7E84A,0xFFEA7B38,0xFF3B6FC4)
+        BirdPaletteStyle.COLORIN -> p(0xFF174C8C,0xFFDA3D58,0xFF2F9B61,0xFFF2F7FC,0xFFD8E7F7,0xFFFFDCE3,0xFF1D3150,0xFFEDB83F,0xFF8A4BA5,0xFF31A6B8,0xFF74B84B)
+        BirdPaletteStyle.CONDOR -> p(0xFF343B45,0xFFB63B35,0xFF8B9AA5,0xFFF3F5F7,0xFFDDE3E8,0xFFFFE1DD,0xFF202831,0xFF16191D,0xFF6D7882,0xFFB9C2C9,0xFFB68B57)
+        BirdPaletteStyle.CUERVO -> p(0xFF38334C,0xFF75619A,0xFFB0A5C7,0xFFF5F2F8,0xFFE3DDF0,0xFFE9E3F2,0xFF292238,0xFF17151F,0xFF4E4766,0xFF8D7DB2,0xFFC0B9D0)
+        BirdPaletteStyle.FAISAN -> p(0xFF7D3426,0xFF286447,0xFFD3A13B,0xFFFFF5EA,0xFFEED5BC,0xFFD9EBDD,0xFF462117,0xFFB54C2D,0xFF315B9A,0xFF8A4E83,0xFFE2C46B)
+        BirdPaletteStyle.FLAMENCO -> p(0xFFB72D68,0xFFF08AA8,0xFF247E91,0xFFFFF3F6,0xFFF7DCE6,0xFFD9EFF1,0xFF541B35,0xFFE84E83,0xFFFFB9C9,0xFFEC6B4D,0xFF7F4A9C)
+        BirdPaletteStyle.GALLO -> p(0xFF9E252B,0xFF244F91,0xFFE0B13C,0xFFFFF4EF,0xFFF5D9D4,0xFFDCE7F7,0xFF4D1B20,0xFF356CBA,0xFF4A8B4D,0xFF20242A,0xFFF0D16E)
+        BirdPaletteStyle.GUACAMAYA_ROJA -> p(0xFFB3212D,0xFF147A4A,0xFFE5B52D,0xFFFFF4F1,0xFFF7D8D9,0xFFD8F0E1,0xFF4A151C,0xFFEA5B35,0xFF2473B9,0xFF7E3B9B,0xFFF2D45E)
+        BirdPaletteStyle.GUACAMAYO_AZUL -> p(0xFF1766A6,0xFFE5B52B,0xFF168A65,0xFFF0F7FC,0xFFD6EAF8,0xFFFFEAB1,0xFF153B5C,0xFF2A9AD0,0xFF1C7D52,0xFFEC7A32,0xFF5A4599)
+        BirdPaletteStyle.LORO_CABEZA_AMARILLA -> p(0xFF26764B,0xFFE8C52F,0xFF2C9B73,0xFFF2FAF2,0xFFD8EEDB,0xFFFFF0A8,0xFF1B422C,0xFF78B94D,0xFF1F9C8A,0xFFEA8A35,0xFF4D70B4)
+        BirdPaletteStyle.NINFA -> p(0xFF686C75,0xFFE4C13D,0xFFE58A38,0xFFF7F6F1,0xFFE4E5E7,0xFFFFF0B1,0xFF34363B,0xFF9CA0A8,0xFF4A505A,0xFFF0B64A,0xFFE6A0A5)
+        BirdPaletteStyle.PAJARO_CARPINTERO -> p(0xFFB52B32,0xFF20252C,0xFF4C7D4B,0xFFF7F5EF,0xFFF1D9D6,0xFFDDEBDD,0xFF42191D,0xFFE2E5E8,0xFF8A5737,0xFF4B6A9B,0xFFE6B84B)
+        BirdPaletteStyle.PALOMA -> p(0xFF6E719C,0xFFB9A5D1,0xFF6E9A76,0xFFF7F4FA,0xFFE7E2F0,0xFFE3F0E3,0xFF343451,0xFF9B8DBD,0xFFD7CBE8,0xFF7899B7,0xFFB8C5A0)
+        BirdPaletteStyle.PATO_ANADE -> p(0xFF176B59,0xFF8B4A32,0xFFE3C44D,0xFFF2F8F3,0xFFD7EBDD,0xFFF4E6C7,0xFF173C32,0xFF315D9A,0xFFB9C6CD,0xFFB86D39,0xFF4D8A66)
+        BirdPaletteStyle.PAVO_REAL -> p(0xFF145B91,0xFF16856E,0xFFC39A2F,0xFFF0F7FA,0xFFD6E9F2,0xFFD8F0E8,0xFF163C50,0xFF2A9BC1,0xFF4E4AA0,0xFF1A9C85,0xFFE4C55A)
+        BirdPaletteStyle.PELICANO -> p(0xFF526E83,0xFFE2A9A0,0xFFB9C9D2,0xFFF3F7F8,0xFFDCE8EC,0xFFF8E3E0,0xFF293E4A,0xFF31566F,0xFFDBB34C,0xFF8A9EAA,0xFF6C8B70)
+        BirdPaletteStyle.QUETZAL -> p(0xFF08765A,0xFF0C9B8D,0xFFCB3B58,0xFFF0FAF5,0xFFD4F0E3,0xFFD2F2EE,0xFF16483A,0xFF1EAA70,0xFF2765A8,0xFFE0B43F,0xFFB52D4B)
+        BirdPaletteStyle.TANGARA -> p(0xFF176C9A,0xFFE5A52E,0xFFCB3B55,0xFFF1F7FA,0xFFD7E9F2,0xFFFFE9BD,0xFF183C51,0xFF28A56A,0xFF7447A1,0xFFDF5B38,0xFFB8D64A)
+        BirdPaletteStyle.TUCAN -> p(0xFF252B34,0xFFE5B52C,0xFFEC6B2D,0xFFFFF8E9,0xFFE8E5DA,0xFFFFE9A6,0xFF302719,0xFF0E6E55,0xFF2F9CC3,0xFFE84D4D,0xFF7C4AA5)
     }
 }
 
 fun paletteSwatches(style: BirdPaletteStyle): List<Color> {
     val p = birdPalette(style)
-    // Ocho colores funcionales, en el mismo orden para las 24 paletas.
     return listOf(
-        p.primary,
-        p.secondary,
-        p.tertiary,
-        p.background,
-        p.onSurface,
-        p.primaryContainer,
-        p.secondaryContainer,
-        p.outline
+        p.primary, p.secondary, p.tertiary, p.background,
+        p.onSurface, p.primaryContainer, p.secondaryContainer, p.outline,
+        p.accent1, p.accent2, p.accent3, p.accent4
     )
 }
 
