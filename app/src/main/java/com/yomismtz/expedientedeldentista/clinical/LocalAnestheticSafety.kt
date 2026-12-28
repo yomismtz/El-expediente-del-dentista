@@ -11,6 +11,7 @@ enum class PediatricDentalAnesthetic(
     LIDOCAINE("Lidocaína 2% con epinefrina", 4.4, 20.0, 1.8),
     ARTICAINE("Articaína 4% con epinefrina", 7.0, 40.0, 1.8, 4.0),
     MEPIVACAINE("Mepivacaína 3% sin vasoconstrictor", 4.4, 30.0, 1.8),
+    MEPIVACAINE_2_WITH_LEVONORDEFRIN("Mepivacaína 2% con levonordefrina", 4.4, 20.0, 1.8),
     BUPIVACAINE("Bupivacaína 0.5% con epinefrina", 1.3, 5.0, 1.8, 12.0)
 }
 
