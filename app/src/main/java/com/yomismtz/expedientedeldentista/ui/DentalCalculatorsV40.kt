@@ -10,17 +10,15 @@ import androidx.compose.ui.unit.dp
 import com.yomismtz.expedientedeldentista.clinical.PediatricDentalAnesthetic
 import com.yomismtz.expedientedeldentista.clinical.AnestheticCalculationStatus
 import com.yomismtz.expedientedeldentista.clinical.calculatePediatricDentalAnestheticLimit
- LocalAnesthetic("Lidocaína 2% + epinefrina 1:100,000",20.0,1.8,4.4,null,"Referencia odontopediátrica AAPD: 4.4 mg/kg. Cartucho de 1.8 mL = 36 mg. Confirmar presentación y límite del vasoconstrictor.")
- LocalAnesthetic("Articaína 4% + epinefrina",40.0,1.8,7.0,null,"Referencia odontopediátrica AAPD: 7 mg/kg. No utilizar en menores de 4 años; cartucho de 1.8 mL = 72 mg.")
- LocalAnesthetic("Prilocaína 3% + felipresina",30.0,1.8,null,null,"Sin límite pediátrico precargado en la tabla AAPD consultada. No se calcula máximo ni número de cartuchos.")
- LocalAnesthetic("Mepivacaína 3% sin vasoconstrictor",30.0,1.8,4.4,null,"Referencia odontopediátrica AAPD: 4.4 mg/kg. Cartucho de 1.8 mL = 54 mg.")
- LocalAnesthetic("Mepivacaína 2% + vasoconstrictor",20.0,1.8,4.4,null,"Referencia odontopediátrica AAPD para mepivacaína: 4.4 mg/kg. Verificar vasoconstrictor y ficha técnica.")
+private data class LocalAnesthetic(val name:String,val mgPerMl:Double,val cartridgeMl:Double,val maxMgKg:Double?,val maxAbsoluteMg:Double?,val notes:String)
+private val dentalAnestheticsV40=listOf(
+ LocalAnesthetic("Lidocaína 2% + epinefrina 1:100,000",20.0,1.8,4.4,null,"Referencia odontopediátrica AAPD: 4.4 mg/kg. Cartucho de 1.8 mL = 36 mg. Confirmar presentación y límite del vasoconstrictor."),
+ LocalAnesthetic("Articaína 4% + epinefrina",40.0,1.8,7.0,null,"Referencia odontopediátrica AAPD: 7 mg/kg. No utilizar en menores de 4 años; cartucho de 1.8 mL = 72 mg."),
+ LocalAnesthetic("Prilocaína 3% + felipresina",30.0,1.8,null,null,"Sin límite pediátrico precargado en la tabla AAPD consultada. No se calcula máximo ni número de cartuchos."),
+ LocalAnesthetic("Mepivacaína 3% sin vasoconstrictor",30.0,1.8,4.4,null,"Referencia odontopediátrica AAPD: 4.4 mg/kg. Cartucho de 1.8 mL = 54 mg."),
+ LocalAnesthetic("Mepivacaína 2% + vasoconstrictor",20.0,1.8,4.4,null,"Referencia odontopediátrica AAPD para mepivacaína: 4.4 mg/kg. Verificar vasoconstrictor y ficha técnica."),
  LocalAnesthetic("Bupivacaína 0.5% + epinefrina",5.0,1.8,1.3,null,"Referencia odontopediátrica AAPD: 1.3 mg/kg. No recomendada en menores de 12 años; cartucho de 1.8 mL = 9 mg.")
- LocalAnesthetic("Mepivacaína 3%",30.0,1.8,null,null,"54 mg por cartucho de 1.8 mL. El máximo debe verificarse en la ficha técnica de la presentación usada."),
- LocalAnesthetic("Mepivacaína 2% + vasoconstrictor",20.0,1.8,null,null,"36 mg por cartucho de 1.8 mL. Verificar vasoconstrictor y límites en la ficha técnica del producto."),
- LocalAnesthetic("Bupivacaína 0.5%",5.0,1.8,null,175.0,"9 mg por 1.8 mL. El cuadro nacional documenta máximo de dosis única de 175 mg para infiltración regional; confirmar presentación odontológica concreta.")
 )
-
 private data class DrugOptionV40(val name:String,val presentation:String,val note:String)
 private data class DrugPresentationV40(val form:String,val label:String)
 
