@@ -57,8 +57,10 @@ class SettingsStore(context: Context) {
 
     private fun loadBirdPalette(): BirdPaletteStyle {
         val stored = prefs.getString(KEY_BIRD_PALETTE, null)
-        // Las antiguas variantes de perro se conservan como la nueva paleta unificada.
-        if (stored == "PUG" || stored == "POMERANIA") return BirdPaletteStyle.PERRO
+        // Las preferencias de mascotas anteriores se migran a la paleta de ave predeterminada.
+        if (stored == "PUG" || stored == "POMERANIA" || stored == "PERRO" || stored == "GATO" || stored == "CONEJO") {
+            return BirdPaletteStyle.AGAPORNI
+        }
         return stored?.let { runCatching { BirdPaletteStyle.valueOf(it) }.getOrNull() } ?: BirdPaletteStyle.AGAPORNI
     }
 
