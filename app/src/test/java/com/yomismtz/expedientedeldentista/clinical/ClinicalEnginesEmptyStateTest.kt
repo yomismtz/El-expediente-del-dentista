@@ -36,10 +36,25 @@ class ClinicalEnginesEmptyStateTest {
     }
 
     @Test fun necrosisEvidenceCanDeriveNecrosisPlan() {
-        val s = EducationalSession(pulpal = PulpalAssessment(tooth = 16, sensitivityNegative = true))
+        val s = EducationalSession(pulpal = PulpalAssessment(tooth = 16, sensitivityNegative = true, deepCariesOrExposure = true))
         val dx = ClinicalEngines.pulpalDiagnosis(s.pulpal)
         assertTrue(dx.pulpalEs.contains("Necrosis pulpar"))
         assertEquals("necrosis", ClinicalEngines.derivedTreatmentPlanId(s, 16))
+    }
+
+    @Test fun isolatedNegativeSensibilityTestDoesNotDiagnoseNecrosis() {
+        val result = ClinicalEngines.pulpalDiagnosis(PulpalAssessment(tooth = 16, sensitivityNegative = true))
+        assertTrue(result.pulpalEs.contains("no concluida"))
+    }
+
+    @Test fun deepCariesAloneDoesNotDiagnoseIrreversiblePulpitis() {
+        val result = ClinicalEngines.pulpalDiagnosis(PulpalAssessment(tooth = 16, deepCariesOrExposure = true))
+        assertTrue(result.pulpalEs.contains("no concluida"))
+    }
+
+    @Test fun swellingAloneDoesNotDiagnoseAcuteApicalAbscess() {
+        val result = ClinicalEngines.pulpalDiagnosis(PulpalAssessment(tooth = 16, swelling = true))
+        assertTrue(result.apicalEs.contains("no concluida"))
     }
 
     @Test fun emptyPulpalIsNotEvaluated() {
