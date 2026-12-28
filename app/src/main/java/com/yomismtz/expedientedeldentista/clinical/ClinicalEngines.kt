@@ -191,7 +191,7 @@ object ClinicalEngines {
         // must be assessed clinically. A sinus tract alone also requires confirmation of pulpal origin.
         val apical = when {
             a.fistula && a.sensitivityNegative -> "chronic_abscess"
-            a.apicalRadiopacity -> "condensing_osteitis"
+            a.apicalRadiopacity && (a.sensitivityNegative || a.deepCariesOrExposure) -> "condensing_osteitis"
             (a.percussionPain || a.palpationPain) -> "symptomatic_apical"
             a.apicalRadiolucency && a.sensitivityNegative && !a.percussionPain && !a.palpationPain -> "asymptomatic_apical"
             else -> "not_evaluated_apical"
