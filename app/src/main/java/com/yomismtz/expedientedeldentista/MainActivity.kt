@@ -1,6 +1,7 @@
 package com.yomismtz.expedientedeldentista
 
 import android.media.AudioManager
+import android.media.MediaPlayer
 import android.media.ToneGenerator
 import android.os.Bundle
 import android.net.Uri
@@ -24,6 +25,7 @@ import com.yomismtz.expedientedeldentista.clinical.ClinicalRecordStore
 import com.yomismtz.expedientedeldentista.clinical.EducationalSession
 import com.yomismtz.expedientedeldentista.clinical.SavedRecord
 import com.yomismtz.expedientedeldentista.settings.AppPreferences
+import com.yomismtz.expedientedeldentista.settings.BirdPaletteStyle
 import com.yomismtz.expedientedeldentista.settings.SettingsStore
 import com.yomismtz.expedientedeldentista.ui.AppRootV19
 import com.yomismtz.expedientedeldentista.ui.LocalActiveRecordId
@@ -34,6 +36,71 @@ import com.yomismtz.expedientedeldentista.ui.theme.ExpedienteTheme
 import org.json.JSONObject
 
 class MainActivity : AppCompatActivity() {
+    private var paletteSoundPlayer: MediaPlayer? = null
+
+    private fun playBirdPaletteSound(style: BirdPaletteStyle) {
+        val soundFile = when (style) {
+            BirdPaletteStyle.AGAPORNI -> "agaporni.mp3"
+            BirdPaletteStyle.AVESTRUZ -> "avestruz.m4a"
+            BirdPaletteStyle.BUHO_REAL -> "buho real.mp3"
+            BirdPaletteStyle.BUITRE -> "Buitre.m4a"
+            BirdPaletteStyle.CARDENAL -> "Cardenal.m4a"
+            BirdPaletteStyle.CISNE -> "Cisne.m4a"
+            BirdPaletteStyle.COLIBRI -> "colibri.mp3"
+            BirdPaletteStyle.COLORIN -> "Colorin.mp3"
+            BirdPaletteStyle.CONDOR -> "Condor.m4a"
+            BirdPaletteStyle.CUERVO -> "cuervo.mp3"
+            BirdPaletteStyle.FAISAN -> "faisan.mp3"
+            BirdPaletteStyle.FLAMENCO -> "Flamingo.mp3"
+            BirdPaletteStyle.GALLO -> "gallo.mp3"
+            BirdPaletteStyle.GUACAMAYA_ROJA -> "guacamaya roja.mp3"
+            BirdPaletteStyle.GUACAMAYO_AZUL -> "guacamayo azul.mp3"
+            BirdPaletteStyle.LORO_CABEZA_AMARILLA -> "Loro cabeza amarilla.m4a"
+            BirdPaletteStyle.NINFA -> "ninfa.mp3"
+            BirdPaletteStyle.PAJARO_CARPINTERO -> "Pajaro carpintero.m4a"
+            BirdPaletteStyle.PALOMA -> "Paloma.m4a"
+            BirdPaletteStyle.PATO_ANADE -> "Pato anade.mp3"
+            BirdPaletteStyle.PAVO_REAL -> "pavo real.mp3"
+            BirdPaletteStyle.PELICANO -> "pelicano.m4a"
+            BirdPaletteStyle.QUETZAL -> "quetzal.mp3"
+            BirdPaletteStyle.TANGARA -> "Tángara del paraíso.mp3"
+            BirdPaletteStyle.TUCAN -> "tucan.mp3"
+        }
+        val audioFile = File(cacheDir, "palette_bird_${style.name}.${soundFile.substringAfterLast('.')}")
+        runCatching {
+            assets.open("paletas_aves/sonidos/$soundFile").use { input ->
+                audioFile.outputStream().use { output -> input.copyTo(output) }
+            }
+            paletteSoundPlayer?.release()
+            paletteSoundPlayer = MediaPlayer().apply {
+                setDataSource(audioFile.absolutePath)
+                setOnPreparedListener { it.start() }
+                setOnCompletionListener { player ->
+                    player.release()
+                    if (paletteSoundPlayer === player) paletteSoundPlayer = null
+                    audioFile.delete()
+                }
+                setOnErrorListener { player, _, _ ->
+                    player.release()
+                    if (paletteSoundPlayer === player) paletteSoundPlayer = null
+                    audioFile.delete()
+                    true
+                }
+                prepareAsync()
+            }
+        }.onFailure {
+            audioFile.delete()
+            paletteSoundPlayer?.release()
+            paletteSoundPlayer = null
+        }
+    }
+
+    override fun onDestroy() {
+        paletteSoundPlayer?.release()
+        paletteSoundPlayer = null
+        super.onDestroy()
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         val store = SettingsStore(this)
@@ -60,6 +127,9 @@ class MainActivity : AppCompatActivity() {
             var session by remember(activeRecordId) { mutableStateOf(activeRecord?.session ?: EducationalSession()) }
 
             val savePreferences: (AppPreferences) -> Unit = { updated ->
+                if (updated.birdPaletteStyle != preferences.birdPaletteStyle) {
+                    playBirdPaletteSound(updated.birdPaletteStyle)
+                }
                 preferences = updated
                 store.save(updated)
             }
