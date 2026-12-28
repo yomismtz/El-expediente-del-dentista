@@ -139,7 +139,8 @@ class MainActivity : AppCompatActivity() {
                 fontStyle = preferences.fontStyle,
                 textSizeStyle = preferences.textSizeStyle,
                 cardShapeStyle = preferences.cardShapeStyle,
-                colorVisionMode = preferences.colorVisionMode
+                colorVisionMode = preferences.colorVisionMode,
+                touchTargetStyle = preferences.touchTargetStyle
             ) {
                 Surface(
                     modifier = Modifier.fillMaxSize(),
