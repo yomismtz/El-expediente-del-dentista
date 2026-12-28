@@ -57,6 +57,11 @@ class ClinicalEnginesEmptyStateTest {
         assertTrue(result.apicalEs.contains("no concluida"))
     }
 
+    @Test fun isolatedApicalRadiopacityDoesNotDiagnoseCondensingOsteitis() {
+        val result = ClinicalEngines.pulpalDiagnosis(PulpalAssessment(tooth = 16, apicalRadiopacity = true))
+        assertTrue(result.apicalEs.contains("no concluida"))
+    }
+
     @Test fun emptyPulpalIsNotEvaluated() {
         val result = ClinicalEngines.pulpalDiagnosis(PulpalAssessment())
         assertTrue(result.pulpalEs.contains("no concluida"))
