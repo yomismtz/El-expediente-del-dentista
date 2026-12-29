@@ -51,3 +51,6 @@ El APK de depuración se genera en app/build/outputs/apk/debug/app-debug.apk. Gi
 ## Verificación pendiente
 
 La auditoría corrigió el cifrado de campos adicionales, la migración compatible de sus valores anteriores, la eliminación de adjuntos y fotografías privadas al borrar un expediente, el rollback de importaciones incompletas y la copia, cifrado AES-GCM y migración de fotografías al almacenamiento privado. La prueba final de los selectores de documentos y cámara debe realizarse en dispositivos Android reales; las URI que el proveedor no permita leer se conservan con advertencia y no se consideran garantizadas offline.
+
+
+La configuración visual permite seleccionar las 25 paletas de aves, cuatro modos de visión del color, siete tipografías, cuatro tamaños de texto, tres formas de tarjeta y cuatro tamaños de controles táctiles. El contraste del texto en los colores principales y secundarios se calcula para mantener legibilidad.
