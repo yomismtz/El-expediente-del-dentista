@@ -148,6 +148,10 @@ class ClinicalEnginesEmptyStateTest {
 
     @Test fun ihosUsesPersistedSubstituteAndExcludesOnlyExplicitlyExcludedSites() {
         val session = EducationalSession(
+            teeth = mapOf(
+                16 to ToothRecord(status = ToothStatus.MISSING_OTHER),
+                17 to ToothRecord(status = ToothStatus.HEALTHY)
+            ),
             ihosDebris = mapOf(17 to 2, 26 to 1, 36 to 1, 31 to 1, 46 to 1),
             ihosCalculus = mapOf(17 to 1, 26 to 0, 36 to 0, 31 to 0, 46 to 0),
             ihosSelectedTeeth = mapOf(16 to 17),
