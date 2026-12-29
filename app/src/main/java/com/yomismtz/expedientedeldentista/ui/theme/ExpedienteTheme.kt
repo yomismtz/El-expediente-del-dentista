@@ -93,12 +93,35 @@ fun paletteDisplayName(style: BirdPaletteStyle, lang: String = "es"): String = w
     BirdPaletteStyle.TUCAN -> if (lang == "en") "Toucan" else "Tucán"
 }
 
+private fun relativeLuminance(color: Color): Double {
+    fun linear(channel: Float): Double {
+        val value = channel.toDouble()
+        return if (value <= 0.04045) value / 12.92 else Math.pow((value + 0.055) / 1.055, 2.4)
+    }
+    return 0.2126 * linear(color.red) + 0.7152 * linear(color.green) + 0.0722 * linear(color.blue)
+}
+
+/** WCAG contrast ratio, exposed for palette regression tests. */
+fun contrastRatio(foreground: Color, background: Color): Double {
+    val first = relativeLuminance(foreground)
+    val second = relativeLuminance(background)
+    val lighter = maxOf(first, second)
+    val darker = minOf(first, second)
+    return (lighter + 0.05) / (darker + 0.05)
+}
+
+private fun accessibleContentColor(background: Color): Color {
+    val white = Color.White
+    val nearBlack = Color(0xFF111111)
+    return if (contrastRatio(white, background) >= contrastRatio(nearBlack, background)) white else nearBlack
+}
+
 fun birdPalette(style: BirdPaletteStyle): BirdPalette {
     fun p(
         a: Long, b: Long, c: Long, bg: Long, pc: Long, sc: Long, on: Long,
         x1: Long, x2: Long, x3: Long, x4: Long
     ) = BirdPalette(
-        primary = Color(a), onPrimary = Color.White, secondary = Color(b), tertiary = Color(c),
+        primary = Color(a), onPrimary = accessibleContentColor(Color(a)), secondary = Color(b), tertiary = Color(c),
         background = Color(bg), surface = Color(0xFFFFFEFC), onSurface = Color(on),
         primaryContainer = Color(pc), secondaryContainer = Color(sc), outline = Color(a).copy(alpha = 0.62f),
         accent1 = Color(x1), accent2 = Color(x2), accent3 = Color(x3), accent4 = Color(x4)
@@ -189,7 +212,7 @@ fun ExpedienteTheme(
             primary = p.primary,
             onPrimary = p.onPrimary,
             secondary = p.secondary,
-            onSecondary = Color(0xFF17212B),
+            onSecondary = accessibleContentColor(p.secondary),
             tertiary = p.tertiary,
             background = p.background,
             surface = p.surface.copy(alpha = 0.98f),
