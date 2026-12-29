@@ -322,7 +322,7 @@ fun IpcResponsiveV17Screen(
         }
 
         ResponsiveSectionV17(tr(lang, "Resultado automático", "Automatic result")) {
-            Text(v17Sextants.joinToString(" · ") { "S${it.number}=${sextantResult(it)}" }, fontWeight = FontWeight.Black)
+            Text(v17Sextants.joinToString(" · ") { "S${it.number}=${sextantResult(it).ifBlank { tr(lang,"pendiente","pending") }}" }, fontWeight = FontWeight.Black)
             Text(tr(lang,
                 "0 sin hallazgo · 1 sangrado · 2 cálculo/factor retentivo · 3 bolsa 4–5 mm · 4 bolsa ≥6 mm · X no evaluable.",
                 "0 no finding · 1 bleeding · 2 calculus/retentive factor · 3 pocket 4–5 mm · 4 pocket ≥6 mm · X not evaluable."))
