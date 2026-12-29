@@ -178,13 +178,16 @@ fun PeriodontogramScreen(
                     recorded.mapNotNull { record.probingDepths.getOrNull(it) }
                 }
                 val totalSites=measuredSites.size
-                val bleedingSites=records.sumOf { if(it.bleedingSites.isNotEmpty()) it.bleedingSites.size else if(it.bleeding) 1 else 0 }
-                val plaqueSites=records.sumOf { if(it.plaqueSites.isNotEmpty()) it.plaqueSites.size else if(it.plaque) 1 else 0 }
-                val suppurationSites=records.sumOf { if(it.suppurationSites.isNotEmpty()) it.suppurationSites.size else if(it.suppuration) 1 else 0 }
+                val bleedingSites=records.sumOf { it.bleedingSites.count { site -> site in 0..5 } }
+                val legacyBleedingTeeth=records.count { it.bleeding && it.bleedingSites.isEmpty() }
+                val plaqueSites=records.sumOf { it.plaqueSites.count { site -> site in 0..5 } }
+                val legacyPlaqueTeeth=records.count { it.plaque && it.plaqueSites.isEmpty() }
+                val suppurationSites=records.sumOf { it.suppurationSites.count { site -> site in 0..5 } }
+                val legacySuppurationTeeth=records.count { it.suppuration && it.suppurationSites.isEmpty() }
                 val findings = tr(
                     lang,
-                    "Sangrado marcado: $bleedingSites sitios; placa marcada: $plaqueSites sitios; supuración marcada: $suppurationSites sitios. No se calcula porcentaje porque el registro actual no conserva por separado todos los sitios evaluados sin hallazgo.",
-                    "Bleeding marked: $bleedingSites sites; plaque marked: $plaqueSites sites; suppuration marked: $suppurationSites sites. Percentages are not calculated because the current record does not separately store all sites assessed with a negative finding."
+                    "Sitios marcados: sangrado $bleedingSites; placa $plaqueSites; supuración $suppurationSites. Registros antiguos por diente: sangrado $legacyBleedingTeeth; placa $legacyPlaqueTeeth; supuración $legacySuppurationTeeth. No se calculan porcentajes porque no se guardan por separado todos los sitios evaluados sin hallazgo.",
+                    "Marked sites: bleeding $bleedingSites; plaque $plaqueSites; suppuration $suppurationSites. Legacy tooth-level records: bleeding $legacyBleedingTeeth; plaque $legacyPlaqueTeeth; suppuration $legacySuppurationTeeth. Percentages are not calculated because all sites assessed with a negative finding are not stored separately."
                 )
                 Text(tr(lang,"Dientes registrados: ${records.size}. Sitios medidos: $totalSites. Profundidad máxima: ${measuredSites.maxOrNull() ?: 0} mm. Sitios ≥4 mm: ${measuredSites.count { it>=4 }}; ≥6 mm: ${measuredSites.count { it>=6 }}.","Recorded teeth: ${records.size}. Measured sites: $totalSites. Maximum depth: ${measuredSites.maxOrNull() ?: 0} mm. Sites ≥4 mm: ${measuredSites.count { it>=4 }}; ≥6 mm: ${measuredSites.count { it>=6 }}."),fontWeight=FontWeight.Bold)
                 Text(findings)
