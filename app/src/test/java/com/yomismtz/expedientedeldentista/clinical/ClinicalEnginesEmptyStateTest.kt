@@ -30,6 +30,12 @@ class ClinicalEnginesEmptyStateTest {
         assertEquals("X", ClinicalEngines.ipcHighest(listOf("X", "X")))
     }
 
+    @Test fun profileAgeParsingAcceptsYearSuffix() {
+        assertEquals(14, ClinicalEngines.ageYearsFromProfile("14 años"))
+        assertEquals(30, ClinicalEngines.ageYearsFromProfile("30"))
+        assertNull(ClinicalEngines.ageYearsFromProfile(""))
+    }
+
     @Test fun ipcPocketCodesAreDisabledForChildrenUnderFifteen() {
         assertFalse(ClinicalEngines.isIpcPocketCodeAllowed(14, "3"))
         assertFalse(ClinicalEngines.isIpcPocketCodeAllowed(14, "4"))
@@ -374,7 +380,10 @@ fun mixedDentitionIsNotSilentlyDeclaredComplete() {
     }
 
     @Test fun whoDmftIncludesMissingOtherOnlyFromAgeThirty() {
-        val teeth = mapOf(16 to ToothRecord(status = ToothStatus.MISSING_OTHER))
+        val teeth = mapOf(
+            16 to ToothRecord(status = ToothStatus.MISSING_OTHER),
+            51 to ToothRecord(status = ToothStatus.MISSING_OTHER)
+        )
         val underThirty = EducationalSession(
             profile = PatientProfile(age = "29"),
             teeth = teeth
