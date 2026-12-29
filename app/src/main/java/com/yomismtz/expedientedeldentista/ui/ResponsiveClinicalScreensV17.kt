@@ -214,7 +214,10 @@ private val v17Sextants = listOf(
     V17Sextant(6, "44–48", listOf(44,45,46,47,48))
 )
 private val v17Sites = listOf("MV","V","DV","ML/P","L/P","DL/P")
-private fun highestCodeV17(values: List<String>): String = values.mapNotNull { it.toIntOrNull() }.maxOrNull()?.toString() ?: "X"
+private fun highestCodeV17(values: List<String>): String {
+    val numeric = values.mapNotNull { it.toIntOrNull()?.takeIf { code -> code in 0..4 } }
+    return numeric.maxOrNull()?.toString() ?: if (values.any { it.trim().uppercase() == "X" }) "X" else ""
+}
 
 @Composable
 fun IpcResponsiveV17Screen(
@@ -228,11 +231,16 @@ fun IpcResponsiveV17Screen(
     var selectedSite by remember { mutableStateOf(0) }
     var siteCodes by rememberRecordState("ipc.v17.siteCodes", emptyMap<Int, List<String>>())
 
-    fun toothCodes(tooth: Int) = siteCodes[tooth] ?: List(6) { "0" }
+    fun toothCodes(tooth: Int) = siteCodes[tooth] ?: List(6) { "" }
     fun toothResult(tooth: Int) = highestCodeV17(toothCodes(tooth))
     fun sextantResult(s: V17Sextant): String {
         val results = s.teeth.map { toothResult(it) }
-        return if (results.count { it != "X" } < 2) "X" else highestCodeV17(results)
+        val evaluable = results.count { it.isNotBlank() && it != "X" }
+        return when {
+            evaluable >= 2 -> highestCodeV17(results)
+            results.all { it == "X" } -> "X"
+            else -> ""
+        }
     }
     fun updateSite(code: String) {
         val list = toothCodes(selectedTooth).toMutableList()
@@ -240,8 +248,13 @@ fun IpcResponsiveV17Screen(
         val updated = siteCodes + (selectedTooth to list)
         siteCodes = updated
         val summary = v17Sextants.map { s ->
-            val results = s.teeth.map { highestCodeV17(updated[it] ?: List(6) { "0" }) }
-            if (results.count { it != "X" } < 2) "X" else highestCodeV17(results)
+            val results = s.teeth.map { highestCodeV17(updated[it] ?: List(6) { "" }) }
+            val evaluable = results.count { it.isNotBlank() && it != "X" }
+            when {
+                evaluable >= 2 -> highestCodeV17(results)
+                results.all { it == "X" } -> "X"
+                else -> ""
+            }
         }
         onSessionChanged(session.copy(ipcCodes = summary))
     }
@@ -350,8 +363,10 @@ fun IhosResponsiveV17Screen(
     onBack: () -> Unit
 ) {
     var selectedSlotIndex by remember { mutableStateOf(0) }
-    var selections by rememberRecordState("ihos.v17.selections", v17IhosSlots.associate { it.tooth to it.tooth })
-    var excluded by rememberRecordState("ihos.v17.excluded", emptySet<Int>())
+    var selections by remember(session.ihosSelectedTeeth) {
+        mutableStateOf(session.ihosSelectedTeeth.ifEmpty { v17IhosSlots.associate { it.tooth to it.tooth } })
+    }
+    var excluded by remember(session.ihosExcludedSlots) { mutableStateOf(session.ihosExcludedSlots) }
     val selectedSlot = v17IhosSlots[selectedSlotIndex]
     val selectedTooth = selections[selectedSlot.tooth] ?: selectedSlot.tooth
 
@@ -359,9 +374,20 @@ fun IhosResponsiveV17Screen(
         if (debris) onSessionChanged(session.copy(ihosDebris = session.ihosDebris + (selectedTooth to value)))
         else onSessionChanged(session.copy(ihosCalculus = session.ihosCalculus + (selectedTooth to value)))
     }
+    fun saveSelections(updated: Map<Int, Int>, excludedSlots: Set<Int>) {
+        selections = updated
+        excluded = excludedSlots
+        onSessionChanged(session.copy(ihosSelectedTeeth = updated, ihosExcludedSlots = excludedSlots))
+    }
     val evaluable = v17IhosSlots.filter { it.tooth !in excluded }
-    val debris = if (evaluable.isEmpty()) 0.0 else evaluable.map { session.ihosDebris[selections[it.tooth] ?: it.tooth] ?: 0 }.average()
-    val calculus = if (evaluable.isEmpty()) 0.0 else evaluable.map { session.ihosCalculus[selections[it.tooth] ?: it.tooth] ?: 0 }.average()
+    val hasIhosData = evaluable.isNotEmpty() && evaluable.all { slot ->
+        val tooth = selections[slot.tooth] ?: slot.tooth
+        val debrisScore = session.ihosDebris[tooth]
+        val calculusScore = session.ihosCalculus[tooth]
+        debrisScore != null && debrisScore in 0..3 && calculusScore != null && calculusScore in 0..3
+    }
+    val debris = if (!hasIhosData) 0.0 else evaluable.map { session.ihosDebris.getValue(selections[it.tooth] ?: it.tooth) }.average()
+    val calculus = if (!hasIhosData) 0.0 else evaluable.map { session.ihosCalculus.getValue(selections[it.tooth] ?: it.tooth) }.average()
     val dAvg = round1V17(debris)
     val cAvg = round1V17(calculus)
     val total = round1V17(dAvg + cAvg)
@@ -409,7 +435,7 @@ fun IhosResponsiveV17Screen(
                 val tooth = candidates[index]
                 FilterChip(
                     selected = selectedTooth == tooth && selectedSlot.tooth !in excluded,
-                    onClick = { selections = selections + (selectedSlot.tooth to tooth); excluded = excluded - selectedSlot.tooth },
+                    onClick = { saveSelections(selections + (selectedSlot.tooth to tooth), excluded - selectedSlot.tooth) },
                     label = { Text("OD $tooth") },
                     modifier = Modifier.fillMaxWidth()
                 )
@@ -417,7 +443,7 @@ fun IhosResponsiveV17Screen(
             FilterChip(
                 selected = selectedSlot.tooth in excluded,
                 onClick = {
-                    excluded = if (selectedSlot.tooth in excluded) excluded - selectedSlot.tooth else excluded + selectedSlot.tooth
+                    saveSelections(selections, if (selectedSlot.tooth in excluded) excluded - selectedSlot.tooth else excluded + selectedSlot.tooth)
                 },
                 label = { Text(tr(lang,"Sin diente evaluable para este sitio","No evaluable tooth for this site")) },
                 modifier = Modifier.fillMaxWidth()
@@ -449,8 +475,12 @@ fun IhosResponsiveV17Screen(
         }
 
         ResponsiveSectionV17(tr(lang,"Resultado automático","Automatic result")) {
-            Text("ID-S $dAvg + IC-S $cAvg = IHOS $total", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Black)
-            Text("${tr(lang,"Interpretación","Interpretation")}: $interpretation", color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold)
+            if (!hasIhosData) {
+                Text(tr(lang,"IHOS pendiente: registra detritos y cálculo en cada sitio evaluable. Los sitios excluidos no se incluyen en el denominador.","OHI-S pending: record debris and calculus for every evaluable site. Excluded sites are omitted from the denominator."), color = MaterialTheme.colorScheme.error, fontWeight = FontWeight.SemiBold)
+            } else {
+                Text("ID-S $dAvg + IC-S $cAvg = IHOS $total", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Black)
+                Text("${tr(lang,"Interpretación","Interpretation")}: $interpretation", color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold)
+            }
         }
         NoticeCard(tr(lang,
             "Qué escribir: IHOS = ___ (ID-S ___ + IC-S ___). Añade la interpretación obtenida.",
