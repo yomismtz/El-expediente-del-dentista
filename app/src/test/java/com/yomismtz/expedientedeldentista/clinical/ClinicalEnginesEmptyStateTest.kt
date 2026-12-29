@@ -30,6 +30,14 @@ class ClinicalEnginesEmptyStateTest {
         assertEquals("X", ClinicalEngines.ipcHighest(listOf("X", "X")))
     }
 
+    @Test fun ipcPocketCodesAreDisabledForChildrenUnderFifteen() {
+        assertFalse(ClinicalEngines.isIpcPocketCodeAllowed(14, "3"))
+        assertFalse(ClinicalEngines.isIpcPocketCodeAllowed(14, "4"))
+        assertTrue(ClinicalEngines.isIpcPocketCodeAllowed(14, "2"))
+        assertTrue(ClinicalEngines.isIpcPocketCodeAllowed(15, "4"))
+        assertTrue(ClinicalEngines.isIpcPocketCodeAllowed(null, "4"))
+    }
+
     @Test fun ipcSextantSeparatesIncompleteFromExcluded() {
         assertEquals("", ClinicalEngines.ipcSextantHighest(listOf("0", "", "", "", "")))
         assertEquals("X", ClinicalEngines.ipcSextantHighest(listOf("0", "X", "X", "X", "X")))
