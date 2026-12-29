@@ -116,12 +116,20 @@ private fun accessibleContentColor(background: Color): Color {
     return if (contrastRatio(white, background) >= contrastRatio(nearBlack, background)) white else nearBlack
 }
 
+private fun accessibleAccentBackground(background: Color): Color {
+    val bestContrast = maxOf(
+        contrastRatio(Color.White, background),
+        contrastRatio(Color(0xFF111111), background)
+    )
+    return if (bestContrast >= 4.5) background else Color(0xFF333333)
+}
+
 fun birdPalette(style: BirdPaletteStyle): BirdPalette {
     fun p(
         a: Long, b: Long, c: Long, bg: Long, pc: Long, sc: Long, on: Long,
         x1: Long, x2: Long, x3: Long, x4: Long
     ) = BirdPalette(
-        primary = Color(a), onPrimary = accessibleContentColor(Color(a)), secondary = Color(b), tertiary = Color(c),
+        primary = Color(a), onPrimary = accessibleContentColor(Color(a)), secondary = accessibleAccentBackground(Color(b)), tertiary = Color(c),
         background = Color(bg), surface = Color(0xFFFFFEFC), onSurface = Color(on),
         primaryContainer = Color(pc), secondaryContainer = Color(sc), outline = Color(a).copy(alpha = 0.62f),
         accent1 = Color(x1), accent2 = Color(x2), accent3 = Color(x3), accent4 = Color(x4)
