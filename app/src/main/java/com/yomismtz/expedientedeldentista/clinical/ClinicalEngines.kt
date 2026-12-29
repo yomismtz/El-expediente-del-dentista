@@ -47,13 +47,13 @@ object ClinicalEngines {
         val domain = cariesIndexDomain(primary).toSet()
         val assessed = domain.filter { it in teeth }.toSet()
         var carious = 0
-        var missingDueToCaries = 0
+        var missingComponent = 0
         var restored = 0
         assessed.forEach { tooth ->
             when (teeth.getValue(tooth).status) {
                 ToothStatus.CARIES -> carious++
-                ToothStatus.MISSING_CARIES -> missingDueToCaries++
-                ToothStatus.MISSING_OTHER -> if (includeMissingOther) missingDueToCaries++
+                ToothStatus.MISSING_CARIES -> missingComponent++
+                ToothStatus.MISSING_OTHER -> if (includeMissingOther) missingComponent++
                 ToothStatus.RESTORED -> restored++
                 ToothStatus.HEALTHY, ToothStatus.UNERUPTED,
                 ToothStatus.EXTRACTION_INDICATED, ToothStatus.SEALANT -> Unit
@@ -64,7 +64,7 @@ object ClinicalEngines {
             assessed.size == domain.size -> CariesIndexStatus.COMPLETE
             else -> CariesIndexStatus.PARTIAL
         }
-        return CariesIndexAssessment(status, IndexResult(carious, missingDueToCaries, restored, carious + missingDueToCaries + restored), assessed.size, domain.size, domain - assessed)
+        return CariesIndexAssessment(status, IndexResult(carious, missingComponent, restored, carious + missingComponent + restored), assessed.size, domain.size, domain - assessed)
     }
 
     /**
