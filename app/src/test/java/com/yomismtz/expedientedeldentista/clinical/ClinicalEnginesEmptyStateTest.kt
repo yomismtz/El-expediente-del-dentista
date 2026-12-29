@@ -29,6 +29,12 @@ class ClinicalEnginesEmptyStateTest {
         assertEquals("X", ClinicalEngines.ipcHighest(listOf("X", "pending")))
     }
 
+    @Test fun ipcSextantSeparatesIncompleteFromExcluded() {
+        assertEquals("", ClinicalEngines.ipcSextantHighest(listOf("0", "", "", "", "")))
+        assertEquals("X", ClinicalEngines.ipcSextantHighest(listOf("0", "X", "X", "X", "X")))
+        assertEquals("2", ClinicalEngines.ipcSextantHighest(listOf("0", "2", "", "", "")))
+    }
+
     @Test fun explicitHealthyIpcIsCodeZero() {
         assertEquals("0", ClinicalEngines.ipcHighest(List(6) { "0" }))
         assertEquals("Periodontalmente sano", ClinicalEngines.ipcInterpretation("0", "es"))
