@@ -125,6 +125,21 @@ class IcdasCodingTest {
         assertTrue(auditOdontogram(session).none { it.code == "TOOTH_STATUS_WITH_ICDAS" || it.code == "ICDAS_99_STATUS_MISMATCH" })
     }
 
+    @Test fun implantAndPonticCodesAreCheckedAgainstWholeToothStatus() {
+        val session = EducationalSession(
+            teeth = mapOf(16 to ToothRecord(status = ToothStatus.HEALTHY)),
+            icdasSurfaceRecords = mapOf(16 to mapOf(Surface.OCCLUSAL to IcdasSurfaceRecord(specialCode = 91)))
+        )
+        assertTrue(auditOdontogram(session).any { it.code == "ICDAS_97_STATUS_MISMATCH" })
+    }
+
+    @Test fun auditIncludesIcdasRecordsWithoutSeparateToothRecord() {
+        val session = EducationalSession(
+            icdasSurfaceRecords = mapOf(16 to mapOf(Surface.OCCLUSAL to IcdasSurfaceRecord(specialCode = 97)))
+        )
+        assertTrue(auditOdontogram(session).any { it.code == "ICDAS_97_STATUS_MISMATCH" })
+    }
+
     @Test fun missingToothWithMatchingIcdas97IsConsistent() {
         val session = EducationalSession(
             teeth = mapOf(16 to ToothRecord(status = ToothStatus.MISSING_CARIES)),
