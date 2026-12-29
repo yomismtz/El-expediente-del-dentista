@@ -197,6 +197,10 @@ data class EducationalSession(
     val ipcCodes: List<String> = emptyList(),
     val ihosDebris: Map<Int, Int> = emptyMap(),
     val ihosCalculus: Map<Int, Int> = emptyMap(),
+    /** Selected tooth for each OHI-S index site, keyed by the original index tooth. */
+    val ihosSelectedTeeth: Map<Int, Int> = emptyMap(),
+    /** Original OHI-S index teeth whose sites were explicitly excluded as not evaluable. */
+    val ihosExcludedSlots: Set<Int> = emptySet(),
     val periodontogram: Map<Int, PerioRecord> = emptyMap(),
     val pulpal: PulpalAssessment = PulpalAssessment(),
     val clinicalEvents: List<ClinicalEvent> = emptyList(),
