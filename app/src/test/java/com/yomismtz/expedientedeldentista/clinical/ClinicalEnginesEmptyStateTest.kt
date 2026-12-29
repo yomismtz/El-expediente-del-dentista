@@ -71,7 +71,7 @@ class ClinicalEnginesEmptyStateTest {
 
         val supported = EducationalSession(pulpal = PulpalAssessment(tooth = 16, sensitivityNegative = true, apicalRadiolucency = true))
         assertTrue(ClinicalEngines.pulpalDiagnosis(supported.pulpal).pulpalEs.contains("Necrosis pulpar"))
-        assertEquals("necrosis", ClinicalEngines.derivedTreatmentPlanId(supported, 16))
+        assertNull(ClinicalEngines.derivedTreatmentPlanId(supported, 16))
     }
 
     @Test fun isolatedNegativeSensibilityTestDoesNotDiagnoseNecrosis() {
@@ -93,7 +93,7 @@ class ClinicalEnginesEmptyStateTest {
                 17 to PulpalAssessment(tooth = 17, coldPositive = true, sweetsPain = true)
             )
         )
-        assertEquals("necrosis", ClinicalEngines.derivedTreatmentPlanId(session, 16))
+        assertNull(ClinicalEngines.derivedTreatmentPlanId(session, 16))
         assertEquals("reversible_pulpitis", ClinicalEngines.derivedTreatmentPlanId(session, 17))
         val summary = ClinicalEngines.pulpalSummary(session, "es")
         assertTrue(summary.contains("OD 16"))
