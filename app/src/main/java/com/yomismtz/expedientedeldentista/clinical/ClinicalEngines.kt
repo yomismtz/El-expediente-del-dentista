@@ -45,7 +45,11 @@ object ClinicalEngines {
         includeMissingOther: Boolean
     ): CariesIndexAssessment {
         val domain = cariesIndexDomain(primary).toSet()
-        val assessed = domain.filter { it in teeth }.toSet()
+        // "Extraction indicated" is a treatment decision, not a DMFT/dmft status code.
+        // Keep it pending until the current tooth status is classified or the tooth is actually missing.
+        val assessed = domain.filter { tooth ->
+            teeth[tooth] != null && teeth[tooth]?.status != ToothStatus.EXTRACTION_INDICATED
+        }.toSet()
         var carious = 0
         var missingComponent = 0
         var restored = 0
