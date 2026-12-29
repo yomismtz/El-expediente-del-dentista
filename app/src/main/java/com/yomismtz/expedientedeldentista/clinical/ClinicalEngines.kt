@@ -9,9 +9,9 @@ data class CariesIndexAssessment(val status: CariesIndexStatus, val result: Inde
 object ClinicalEngines {
     fun isPrimaryTooth(tooth: Int): Boolean = tooth in ClinicalContent.primaryTeeth
 
+    // WHO Oral Health Surveys, 5th ed.: permanent DMFT is based on all 32 teeth.
     private fun cariesIndexDomain(primary: Boolean): List<Int> =
-        if (primary) ClinicalContent.primaryTeeth
-        else ClinicalContent.permanentTeeth.filterNot { it in setOf(18, 28, 38, 48) }
+        if (primary) ClinicalContent.primaryTeeth else ClinicalContent.permanentTeeth
 
     fun cpod(session: EducationalSession, primary: Boolean): IndexResult =
         cariesIndexAssessment(session, primary).result
