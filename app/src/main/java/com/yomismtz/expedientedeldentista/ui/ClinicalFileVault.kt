@@ -8,8 +8,6 @@ import java.io.FileInputStream
 import java.io.FileOutputStream
 import java.security.KeyStore
 import javax.crypto.Cipher
-import javax.crypto.CipherInputStream
-import javax.crypto.CipherOutputStream
 import javax.crypto.KeyGenerator
 import javax.crypto.SecretKey
 import javax.crypto.spec.GCMParameterSpec
@@ -30,11 +28,19 @@ internal class ClinicalFileVault(context: Context) {
         try {
             val cipher = Cipher.getInstance("AES/GCM/NoPadding")
             cipher.init(Cipher.ENCRYPT_MODE, secretKey())
-            FileOutputStream(temp).use { raw ->
-                raw.write(cipher.iv)
-                CipherOutputStream(raw, cipher).use { encrypted ->
-                    FileInputStream(source).use { input -> input.copyTo(encrypted) }
+            FileOutputStream(temp).use { output ->
+                output.write(cipher.iv)
+                FileInputStream(source).use { input ->
+                    val buffer = ByteArray(64 * 1024)
+                    while (true) {
+                        val count = input.read(buffer)
+                        if (count < 0) break
+                        val encrypted = cipher.update(buffer, 0, count)
+                        if (encrypted != null) output.write(encrypted)
+                    }
                 }
+                output.write(cipher.doFinal())
+                output.fd.sync()
             }
             check(temp.isFile && temp.length() > 28L)
             val verified = File(temp.parentFile, ".${temp.name}.verify")
@@ -62,18 +68,27 @@ internal class ClinicalFileVault(context: Context) {
     }.getOrNull()
 
     private fun decryptFileTo(encrypted: File, output: File) {
-        FileInputStream(encrypted).use { raw ->
+        FileInputStream(encrypted).use { input ->
             val iv = ByteArray(12)
             var offset = 0
             while (offset < iv.size) {
-                val count = raw.read(iv, offset, iv.size - offset)
+                val count = input.read(iv, offset, iv.size - offset)
                 check(count > 0) { "Archivo cifrado incompleto." }
                 offset += count
             }
             val cipher = Cipher.getInstance("AES/GCM/NoPadding")
             cipher.init(Cipher.DECRYPT_MODE, secretKey(), GCMParameterSpec(128, iv))
-            CipherInputStream(raw, cipher).use { input ->
-                FileOutputStream(output).use { target -> input.copyTo(target) }
+            FileOutputStream(output).use { target ->
+                val buffer = ByteArray(64 * 1024)
+                while (true) {
+                    val count = input.read(buffer)
+                    if (count < 0) break
+                    val plaintext = cipher.update(buffer, 0, count)
+                    if (plaintext != null) target.write(plaintext)
+                }
+                // doFinal verifies the GCM authentication tag; tampering throws here.
+                target.write(cipher.doFinal())
+                target.fd.sync()
             }
         }
     }
