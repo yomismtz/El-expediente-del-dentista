@@ -287,8 +287,8 @@ fun mixedDentitionIsNotSilentlyDeclaredComplete() {
         val assessment = ClinicalEngines.cariesIndexAssessment(emptyMap(), primary = false)
         assertEquals(CariesIndexStatus.EMPTY, assessment.status)
         assertEquals(0, assessment.assessedTeeth)
-        assertEquals(32, assessment.expectedTeeth)
-        assertEquals(32, assessment.missingTeeth.size)
+        assertEquals(28, assessment.expectedTeeth)
+        assertEquals(28, assessment.missingTeeth.size)
         assertEquals(0, assessment.result.total)
     }
 
@@ -353,14 +353,26 @@ fun mixedDentitionIsNotSilentlyDeclaredComplete() {
         assertEquals(3, result.total)
     }
 
-    @Test fun completePermanentCariesIndexRequiresExplicitStatusForAllThirtyTwoTeeth() {
-        val domain = ClinicalContent.permanentTeeth.associateWith { ToothRecord(status = ToothStatus.HEALTHY) }.toMutableMap()
+    @Test fun completePermanentCariesIndexRequiresExplicitStatusForAllTwentyEightNonThirdMolars() {
+        val domain = ClinicalContent.permanentTeeth.filterNot { it in setOf(18, 28, 38, 48) }
+            .associateWith { ToothRecord(status = ToothStatus.HEALTHY) }.toMutableMap()
         domain[11] = ToothRecord(status = ToothStatus.CARIES)
         val assessment = ClinicalEngines.cariesIndexAssessment(domain, primary = false)
         assertEquals(CariesIndexStatus.COMPLETE, assessment.status)
-        assertEquals(32, assessment.assessedTeeth)
+        assertEquals(28, assessment.assessedTeeth)
         assertEquals(0, assessment.missingTeeth.size)
         assertEquals(1, assessment.result.carious)
+    }
+
+    @Test fun thirdMolarsAreExcludedFromStandardPermanentCariesIndex() {
+        val teeth = mapOf(
+            18 to ToothRecord(status = ToothStatus.CARIES),
+            28 to ToothRecord(status = ToothStatus.MISSING_CARIES)
+        )
+        val assessment = ClinicalEngines.cariesIndexAssessment(teeth, primary = false)
+        assertEquals(CariesIndexStatus.PARTIAL, assessment.status)
+        assertEquals(0, assessment.result.total)
+        assertEquals(28, assessment.expectedTeeth)
     }
 
     @Test fun emptyOLearyIsNotZeroPercent() {
