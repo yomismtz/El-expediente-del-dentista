@@ -105,10 +105,21 @@ fun OdontogramScreen(lang: String, session: EducationalSession, onSessionChanged
     }
 
     fun setWholeStatus(status: ToothStatus) {
+        val unavailable = status == ToothStatus.MISSING_CARIES ||
+            status == ToothStatus.MISSING_OTHER || status == ToothStatus.UNERUPTED
         val teeth = session.teeth + (selectedTooth to record.copy(status = status))
         val present = session.presentTeeth.toMutableSet()
-        if (status == ToothStatus.MISSING_CARIES || status == ToothStatus.MISSING_OTHER) present.remove(selectedTooth) else present.add(selectedTooth)
-        onSessionChanged(session.copy(teeth = teeth, presentTeeth = present))
+        if (unavailable) present.remove(selectedTooth) else present.add(selectedTooth)
+        val surfaces = if (unavailable) {
+            session.odontogramSurfaces - selectedTooth
+        } else {
+            session.odontogramSurfaces
+        }
+        onSessionChanged(session.copy(
+            teeth = teeth,
+            presentTeeth = present,
+            odontogramSurfaces = surfaces
+        ))
     }
 
     LazyColumn(Modifier.fillMaxSize().padding(18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
