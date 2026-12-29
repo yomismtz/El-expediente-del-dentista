@@ -56,11 +56,17 @@ fun PulpalPeriapicalInteractiveV2Screen(
     var selectedTooth by remember { mutableStateOf(session.pulpal.tooth.takeIf { it in shown } ?: shown.first()) }
     if (selectedTooth !in shown) selectedTooth = shown.first()
 
-    val assessment = session.pulpal.copy(tooth = selectedTooth)
+    val assessment = session.pulpalAssessments[selectedTooth]
+        ?: session.pulpal.takeIf { it.tooth == selectedTooth }
+        ?: PulpalAssessment(tooth = selectedTooth)
     val result = ClinicalEngines.pulpalDiagnosis(assessment)
 
     fun update(updated: PulpalAssessment) {
-        onSessionChanged(session.copy(pulpal = updated.copy(tooth = selectedTooth)))
+        val normalized = updated.copy(tooth = selectedTooth)
+        onSessionChanged(session.copy(
+            pulpal = normalized,
+            pulpalAssessments = session.pulpalAssessments + (selectedTooth to normalized)
+        ))
     }
 
     val missingTestsEs = buildList {
