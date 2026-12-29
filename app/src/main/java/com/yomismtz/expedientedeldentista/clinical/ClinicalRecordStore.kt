@@ -275,7 +275,7 @@ class ClinicalRecordStore(context: Context) {
             keys(j) { key -> key.toInt() to pulpalFromJson(j.getJSONObject(key)) }.toMap()
         } ?: emptyMap()
         val pulpalAssessments = savedPulpalAssessments.ifEmpty {
-            if (legacyPulpal.tooth != 0) mapOf(legacyPulpal.tooth to legacyPulpal) else emptyMap()
+            if (legacyPulpal.hasAnyRecordedFinding()) mapOf(legacyPulpal.tooth to legacyPulpal) else emptyMap()
         }
         return EducationalSession(
             profile=o.optJSONObject("profile")?.let(::profileFromJson)?:PatientProfile(),
