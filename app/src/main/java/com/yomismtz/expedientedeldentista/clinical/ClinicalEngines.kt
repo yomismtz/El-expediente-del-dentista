@@ -360,6 +360,20 @@ object ClinicalEngines {
         return if (lang == "en") en else es
     }
 
+    fun pulpalSummary(session: EducationalSession, lang: String): String {
+        val assessments = session.pulpalAssessments.ifEmpty {
+            if (session.pulpal.tooth != 0) mapOf(session.pulpal.tooth to session.pulpal) else emptyMap()
+        }
+        if (assessments.isEmpty()) {
+            return if (lang == "en") "No pulpal/periapical assessment recorded" else "Sin evaluación pulpar/periapical registrada"
+        }
+        return assessments.toSortedMap().map { (tooth, assessment) ->
+            val result = pulpalDiagnosis(assessment.copy(tooth = tooth))
+            if (lang == "en") "Tooth $tooth: ${result.pulpalEn}; ${result.apicalEn}"
+            else "OD $tooth: ${result.pulpalEs}; ${result.apicalEs}"
+        }.joinToString(" | ")
+    }
+
     fun generateIntakeNote(session: EducationalSession, lang: String): String {
         val p = session.profile
         val history = session.history
@@ -369,7 +383,7 @@ object ClinicalEngines {
                 if (lang == "en") guide.nameEn else guide.nameEs
             } else null
         }
-        val diagnosis = pulpalDiagnosis(session.pulpal)
+        val pulpalText = pulpalSummary(session, lang)
         val ipc = ipcHighest(session.ipcCodes)
 
         return if (lang == "en") {
