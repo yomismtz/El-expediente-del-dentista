@@ -860,8 +860,8 @@ fun CpodInteractiveV19Screen(lang:String,session:EducationalSession,onSessionCha
             }
         }
         NoticeCard(tr(lang,
-            "La unidad es el diente. Caries activa tiene prioridad sobre una restauración para el conteo. Ausencias por causas distintas de caries no suman como P/e. ICDAS se registra por superficie y no se convierte automáticamente en CPOD/ceod: confirma la clasificación epidemiológica del diente en este módulo.",
-            "The unit is the tooth. Active caries takes priority over a restoration for counting. Missing teeth for causes other than caries do not count as M/e. ICDAS is surface-based and is not automatically converted to DMFT/dmft: confirm the tooth-level epidemiological classification in this module."
+            "La unidad es el diente. El CPOD permanente estándar excluye terceros molares; el ceod incluye los 20 dientes temporales. Caries activa tiene prioridad sobre una restauración. Ausencias por causas distintas de caries no suman como P/e. ICDAS se registra por superficie y no se convierte automáticamente en CPOD/ceod: confirma la clasificación del diente en este módulo.",
+            "The unit is the tooth. Standard permanent DMFT excludes third molars; dmft includes the 20 primary teeth. Active caries takes priority over a restoration. Missing teeth for causes other than caries do not count as M/e. ICDAS is surface-based and is not automatically converted to DMFT/dmft: confirm the tooth classification in this module."
         ))
     }
 }
