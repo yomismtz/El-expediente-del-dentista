@@ -232,7 +232,7 @@ fun IpcResponsiveV17Screen(
     var selectedTooth by remember { mutableStateOf(v17Sextants.first().teeth.first()) }
     var selectedSite by remember { mutableStateOf(0) }
     var siteCodes by rememberRecordState("ipc.v17.siteCodes", emptyMap<Int, List<String>>())
-    val ageYears = session.profile.age.trim().toIntOrNull()
+    val ageYears = ClinicalEngines.ageYearsFromProfile(session.profile.age)
 
     fun toothCodes(tooth: Int) = siteCodes[tooth] ?: List(6) { "" }
     fun toothResult(tooth: Int) = highestCodeV17(toothCodes(tooth))
