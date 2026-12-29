@@ -237,7 +237,7 @@ object ClinicalEngines {
         val pulpal = when {
             a.previousRootCanal -> "previously_treated"
             a.previousPartialEndo -> "previously_initiated"
-            a.sensitivityNegative && (a.deepCariesOrExposure || a.apicalRadiolucency || a.widenedPdl || a.fistula || a.swelling) -> "necrosis"
+            a.sensitivityNegative && (a.apicalRadiolucency || a.widenedPdl) -> "necrosis"
             a.spontaneousPain || a.nightPain || a.coldLingering -> "irreversible"
             a.coldPositive && a.sweetsPain && !a.coldLingering -> "reversible"
             else -> "not_evaluated"
@@ -246,8 +246,8 @@ object ClinicalEngines {
         // Swelling alone cannot establish an acute apical abscess: rapid onset and purulence
         // must be assessed clinically. A sinus tract alone also requires confirmation of pulpal origin.
         val apical = when {
-            a.fistula && a.sensitivityNegative -> "chronic_abscess"
-            a.apicalRadiopacity && (a.sensitivityNegative || a.deepCariesOrExposure) -> "condensing_osteitis"
+            a.fistula && a.sensitivityNegative && (a.apicalRadiolucency || a.widenedPdl) -> "chronic_abscess"
+            a.apicalRadiopacity && a.sensitivityNegative && (a.deepCariesOrExposure || a.previousRootCanal || a.previousPartialEndo) -> "condensing_osteitis"
             (a.percussionPain || a.palpationPain) -> "symptomatic_apical"
             a.apicalRadiolucency && a.sensitivityNegative && !a.percussionPain && !a.palpationPain -> "asymptomatic_apical"
             else -> "not_evaluated_apical"
@@ -491,21 +491,35 @@ object ClinicalEngines {
     }
 
     fun derivedTreatmentPlanId(session: EducationalSession, tooth: Int): String? {
-        val record=session.teeth[tooth] ?: ToothRecord()
-        val icdas=session.icdasSurfaceRecords[tooth]?.values?.mapNotNull { it.cariesCode }?.maxOrNull() ?: if (record.icdasLegacyPending) record.icdas else record.icdas % 10
-        val pulpal=session.pulpal.takeIf { it.tooth==tooth }
-        if(pulpal!=null && (pulpal.spontaneousPain || pulpal.nightPain || pulpal.coldLingering || (pulpal.heatPositive && pulpal.coldPositive) || pulpal.sensitivityNegative || pulpal.previousRootCanal || pulpal.previousPartialEndo)) {
-            return when(pulpalDiagnosis(pulpal).pulpalEs) {
-                "Necrosis pulpar" -> "necrosis"
-                "Pulpitis irreversible sintomática" -> "irreversible_pulpitis"
-                "Terapia previamente iniciada","Previamente tratado" -> "necrosis"
-                else -> "reversible_pulpitis"
+        val record = session.teeth[tooth] ?: ToothRecord()
+        val pulpal = session.pulpal.takeIf { it.tooth == tooth }
+
+        // Previously treated/initiated teeth need case-specific review, not a new primary endodontic plan.
+        if (pulpal?.previousRootCanal == true || pulpal?.previousPartialEndo == true) return null
+        if (pulpal != null) {
+            when (pulpalDiagnosis(pulpal).pulpalEs) {
+                "Necrosis pulpar" -> return "necrosis"
+                "Pulpitis irreversible sintomática" -> return "irreversible_pulpitis"
+                "Pulpitis reversible" -> return "reversible_pulpitis"
             }
         }
-        if(icdas>=3) return "cavitated_caries"
-        if(icdas in 1..2) return "initial_caries"
-        if(record.status==ToothStatus.CARIES) return "cavitated_caries"
-        if(record.status==ToothStatus.RESTORED) return "healthy"
+
+        if (record.status in setOf(ToothStatus.MISSING_CARIES, ToothStatus.MISSING_OTHER, ToothStatus.UNERUPTED)) return null
+        if (session.odontogramSurfaces[tooth].orEmpty().values.any { it == SurfaceMark.CARIES }) return "cavitated_caries"
+
+        val surfaceRecords = session.icdasSurfaceRecords[tooth].orEmpty().values
+        val cariesCode = if (surfaceRecords.isNotEmpty()) {
+            surfaceRecords.mapNotNull { surface ->
+                if (surface.specialCode == null) surface.cariesCode?.takeIf { it in 0..6 } else null
+            }.maxOrNull()
+        } else {
+            IcdasCoding.fromCombined(record.icdas).cariesCode
+        }
+
+        if (cariesCode != null && cariesCode >= 3) return "cavitated_caries"
+        if (cariesCode != null && cariesCode in 1..2) return "initial_caries"
+        if (record.status == ToothStatus.CARIES) return "cavitated_caries"
+        if (record.status == ToothStatus.RESTORED) return "healthy"
         return null
     }
 
