@@ -227,6 +227,8 @@ class ClinicalRecordStore(context: Context) {
         o.put("presentTeeth", JSONArray(s.presentTeeth.toList()))
         o.put("ipcCodes", JSONArray(s.ipcCodes))
         o.put("ihosDebris", intMap(s.ihosDebris)); o.put("ihosCalculus", intMap(s.ihosCalculus))
+        o.put("ihosSelectedTeeth", intMap(s.ihosSelectedTeeth))
+        o.put("ihosExcludedSlots", JSONArray(s.ihosExcludedSlots.toList()))
         o.put("periodontogram", JSONObject().also { j -> s.periodontogram.forEach { (k,v) -> j.put(k.toString(), perioToJson(v)) } })
         o.put("pulpal", pulpalToJson(s.pulpal))
         o.put("clinicalEvents", JSONArray().also { a -> s.clinicalEvents.forEach { e -> a.put(JSONObject().put("timestamp",e.timestamp).put("type",e.type).put("detail",e.detail)) } })
@@ -271,8 +273,10 @@ class ClinicalRecordStore(context: Context) {
             profile=o.optJSONObject("profile")?.let(::profileFromJson)?:PatientProfile(),
             history=o.optJSONObject("history")?.let(::historyFromJson)?:HistoryState(),
             teeth=teeth, odontogramSurfaces=surfaceMarks("odontogramSurfaces"), icdasSurfaceRecords=surfaceRecords(), icdasSurfaces=surfaceInts("icdasSurfaces"),
-            oleary=oleary, presentTeeth=jsonInts(o.optJSONArray("presentTeeth")).toSet(), ipcCodes=jsonStrings(o.optJSONArray("ipcCodes")).ifEmpty{List(6){"0"}},
+            oleary=oleary, presentTeeth=jsonInts(o.optJSONArray("presentTeeth")).toSet(), ipcCodes=jsonStrings(o.optJSONArray("ipcCodes")),
             ihosDebris=jsonIntMap(o.optJSONObject("ihosDebris")), ihosCalculus=jsonIntMap(o.optJSONObject("ihosCalculus")),
+            ihosSelectedTeeth=jsonIntMap(o.optJSONObject("ihosSelectedTeeth")),
+            ihosExcludedSlots=jsonInts(o.optJSONArray("ihosExcludedSlots")).toSet(),
             periodontogram=perio, pulpal=o.optJSONObject("pulpal")?.let(::pulpalFromJson)?:PulpalAssessment(),
             clinicalEvents=o.optJSONArray("clinicalEvents")?.let { a -> (0 until a.length()).map { i -> val e=a.getJSONObject(i); ClinicalEvent(e.optLong("timestamp"),e.optString("type"),e.optString("detail")) } } ?: emptyList(),
             clinicalMeasurements=o.optJSONArray("clinicalMeasurements")?.let { a -> (0 until a.length()).map { i -> val m=a.getJSONObject(i); ClinicalMeasurement(m.optLong("timestamp"),m.optInt("systolic").takeIf{m.has("systolic")&&!m.isNull("systolic")},m.optInt("diastolic").takeIf{m.has("diastolic")&&!m.isNull("diastolic")},m.optInt("heartRate").takeIf{m.has("heartRate")&&!m.isNull("heartRate")},m.optInt("respiratoryRate").takeIf{m.has("respiratoryRate")&&!m.isNull("respiratoryRate")},m.optInt("spo2").takeIf{m.has("spo2")&&!m.isNull("spo2")},m.optDouble("temperature").takeIf{m.has("temperature")&&!m.isNull("temperature")},m.optInt("glucose").takeIf{m.has("glucose")&&!m.isNull("glucose")},m.optDouble("weightKg").takeIf{m.has("weightKg")&&!m.isNull("weightKg")},m.optDouble("bmi").takeIf{m.has("bmi")&&!m.isNull("bmi")},m.optInt("pain").takeIf{m.has("pain")&&!m.isNull("pain")}) } } ?: emptyList(),
