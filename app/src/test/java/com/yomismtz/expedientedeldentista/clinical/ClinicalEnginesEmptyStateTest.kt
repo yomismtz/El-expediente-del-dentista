@@ -23,6 +23,12 @@ class ClinicalEnginesEmptyStateTest {
         assertEquals("", ClinicalEngines.ipcHighest(emptyList()))
     }
 
+    @Test fun ipcIgnoresOutOfRangeCodesAndKeepsPendingDistinctFromZero() {
+        assertEquals("", ClinicalEngines.ipcHighest(emptyList()))
+        assertEquals("1", ClinicalEngines.ipcHighest(listOf("9", "1", "pending")))
+        assertEquals("X", ClinicalEngines.ipcHighest(listOf("X", "pending")))
+    }
+
     @Test fun explicitHealthyIpcIsCodeZero() {
         assertEquals("0", ClinicalEngines.ipcHighest(List(6) { "0" }))
         assertEquals("Periodontalmente sano", ClinicalEngines.ipcInterpretation("0", "es"))
@@ -106,6 +112,16 @@ class ClinicalEnginesEmptyStateTest {
             ihosCalculus = teeth.associateWith { 0 }
         )
         assertNull(ClinicalEngines.ihosOrNull(session))
+    }
+
+    @Test fun ihosUsesPersistedSubstituteAndExcludesOnlyExplicitlyExcludedSites() {
+        val session = EducationalSession(
+            ihosDebris = mapOf(17 to 2, 26 to 1, 36 to 1, 31 to 1, 46 to 1),
+            ihosCalculus = mapOf(17 to 1, 26 to 0, 36 to 0, 31 to 0, 46 to 0),
+            ihosSelectedTeeth = mapOf(16 to 17),
+            ihosExcludedSlots = setOf(11)
+        )
+        assertEquals(1.2, requireNotNull(ClinicalEngines.ihosOrNull(session)), 0.001)
     }
 
     @Test fun completeIhosCanBeZeroWhenAllSitesAreExplicitlyRecorded() {
