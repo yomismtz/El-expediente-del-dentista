@@ -383,7 +383,7 @@ object ClinicalEngines {
                 append(". Medications: ${p.medications.ifBlank { "none entered" }}. Allergies: ${p.allergies.ifBlank { "none entered" }}.\n")
                 append(cariesIndexSummary(session, lang) + "\n")
                 append("Periodontal screening: highest CPI code $ipc. OHI-S=${ihosOrNull(session)?.let { "%.2f".format(it) } ?: "Pending"}. O'Leary=${olearyPercentageOrNull(session)?.let { "%.1f".format(it) + "%" } ?: "Pending"}.\\n")
-                append("Pulpal/periapical educational orientation: ${diagnosis.pulpalEn}; ${diagnosis.apicalEn}.\n")
+                append("Pulpal/periapical educational orientation: $pulpalText.\n")
                 append("This automatically generated text is for learning how an intake note is organized; it is not a real clinical record.")
             }
         } else {
@@ -397,7 +397,7 @@ object ClinicalEngines {
                 append(". Medicamentos: ${p.medications.ifBlank { "ninguno capturado" }}. Alergias: ${p.allergies.ifBlank { "ninguna capturada" }}.\n")
                 append(cariesIndexSummary(session, lang) + "\n")
                 append("Tamizaje periodontal: código IPC más alto $ipc. IHOS=${ihosOrNull(session)?.let { "%.2f".format(it) } ?: "Pendiente"}. O'Leary=${olearyPercentageOrNull(session)?.let { "%.1f".format(it) + "%" } ?: "Pendiente"}.\\n")
-                append("Orientación pulpar/periapical educativa: ${diagnosis.pulpalEs}; ${diagnosis.apicalEs}.\n")
+                append("Orientación pulpar/periapical educativa: $pulpalText.\n")
                 append("Este texto automático sirve para aprender cómo se integra una nota de ingreso; no constituye un expediente clínico real.")
             }
         }
@@ -406,7 +406,7 @@ object ClinicalEngines {
     fun generateAutomaticClinicalNote(session: EducationalSession, lang: String): String {
         val p = session.profile
         val history = session.history
-        val diagnosis = pulpalDiagnosis(session.pulpal)
+        val pulpalText = pulpalSummary(session, lang)
         val plans = ClinicalContent.treatmentPlans.associateBy { it.id }
         val options = ClinicalContent.treatmentPlans.flatMap { it.options }.associateBy { it.id }
         val linked = session.teeth.toSortedMap().mapNotNull { (tooth, r) ->
@@ -426,7 +426,7 @@ object ClinicalEngines {
             append("Relevant history: ASA " + history.asaClass + if(history.asaEmergency) "E" else "" + "; medications " + p.medications.ifBlank{"not entered"} + "; allergies " + p.allergies.ifBlank{"not entered"} + ".\n")
             append("Vitals/context: BP " + bp.ifBlank{"—"} + "; HR " + p.heartRate.ifBlank{"—"} + "; RR " + p.respiratoryRate.ifBlank{"—"} + "; SpO2 " + p.spo2.ifBlank{"—"} + "%; temperature " + p.temperature.ifBlank{"—"} + " °C; glucose " + p.glucose.ifBlank{"—"} + " mg/dL; pain " + p.painScore.ifBlank{"—"} + "/10.\n")
             append("Dental findings: " + p.clinicalSigns.ifBlank{"none entered"} + ". " + cariesIndexSummary(session, lang) + "; highest CPI=" + ipcHighest(session.ipcCodes) + ".\n")
-            append("Pulpal/periapical educational orientation: " + diagnosis.pulpalEn + "; " + diagnosis.apicalEn + ".\n")
+            append("Pulpal/periapical educational orientation: " + pulpalText + ".\n")
             if (linked.isNotEmpty()) append("Tooth-linked findings: " + linked.joinToString(" | ") + ".\n")
             append("Recorded clinical events: " + session.clinicalEvents.size + "; longitudinal measurements: " + session.clinicalMeasurements.size + ".\n")
             append("This generated text is a drafting aid. Verify every statement against the actual examination, findings, procedures performed, consent and clinical record before use.")
@@ -438,7 +438,7 @@ object ClinicalEngines {
             append("Antecedentes relevantes: ASA " + history.asaClass + if(history.asaEmergency) "E" else "" + "; medicamentos " + p.medications.ifBlank{"no capturados"} + "; alergias " + p.allergies.ifBlank{"no capturadas"} + ".\n")
             append("Signos/contexto: TA " + bp.ifBlank{"—"} + "; FC " + p.heartRate.ifBlank{"—"} + "; FR " + p.respiratoryRate.ifBlank{"—"} + "; SpO₂ " + p.spo2.ifBlank{"—"} + "%; temperatura " + p.temperature.ifBlank{"—"} + " °C; glucosa " + p.glucose.ifBlank{"—"} + " mg/dL; dolor " + p.painScore.ifBlank{"—"} + "/10.\n")
             append("Hallazgos odontológicos: " + p.clinicalSigns.ifBlank{"ninguno capturado"} + ". " + cariesIndexSummary(session, lang) + "; IPC más alto=" + ipcHighest(session.ipcCodes) + ".\n")
-            append("Orientación pulpar/periapical educativa: " + diagnosis.pulpalEs + "; " + diagnosis.apicalEs + ".\n")
+            append("Orientación pulpar/periapical educativa: " + pulpalText + ".\n")
             if (linked.isNotEmpty()) append("Hallazgos vinculados por diente: " + linked.joinToString(" | ") + ".\n")
             append("Eventos clínicos registrados: " + session.clinicalEvents.size + "; mediciones longitudinales: " + session.clinicalMeasurements.size + ".\n")
             append("Este texto es una ayuda de redacción. Verifica cada afirmación contra la exploración real, hallazgos, procedimientos efectuados, consentimiento y expediente antes de utilizarlo.")
@@ -492,7 +492,7 @@ object ClinicalEngines {
 
     fun derivedTreatmentPlanId(session: EducationalSession, tooth: Int): String? {
         val record = session.teeth[tooth] ?: ToothRecord()
-        val pulpal = session.pulpal.takeIf { it.tooth == tooth }
+        val pulpal = session.pulpalAssessments[tooth] ?: session.pulpal.takeIf { it.tooth == tooth }
 
         // Previously treated/initiated teeth need case-specific review, not a new primary endodontic plan.
         if (pulpal?.previousRootCanal == true || pulpal?.previousPartialEndo == true) return null
