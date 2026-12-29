@@ -368,6 +368,14 @@ fun mixedDentitionIsNotSilentlyDeclaredComplete() {
         assertEquals(31, assessment.missingTeeth.size)
     }
 
+    @Test fun extractionIndicatedIsNotTreatedAsAnAssessedHealthyTooth() {
+        val domain = ClinicalContent.permanentTeeth.associateWith { ToothRecord(status = ToothStatus.HEALTHY) }.toMutableMap()
+        domain[16] = ToothRecord(status = ToothStatus.EXTRACTION_INDICATED)
+        val assessment = ClinicalEngines.cariesIndexAssessment(domain, primary = false)
+        assertEquals(CariesIndexStatus.PARTIAL, assessment.status)
+        assertTrue(16 in assessment.missingTeeth)
+    }
+
     @Test fun permanentCariesIndexCountsCariesMissingDueToCariesAndRestoredTeeth() {
         val teeth = mapOf(
             11 to ToothRecord(status = ToothStatus.CARIES),
