@@ -130,7 +130,7 @@ class IcdasCodingTest {
             teeth = mapOf(16 to ToothRecord(status = ToothStatus.HEALTHY)),
             icdasSurfaceRecords = mapOf(16 to mapOf(Surface.OCCLUSAL to IcdasSurfaceRecord(specialCode = 91)))
         )
-        assertTrue(auditOdontogram(session).any { it.code == "ICDAS_97_STATUS_MISMATCH" })
+        assertTrue(auditOdontogram(session).any { it.code == "ICDAS_CARIES_MISSING_STATUS_MISMATCH" })
     }
 
     @Test fun auditIncludesIcdasRecordsWithoutSeparateToothRecord() {
