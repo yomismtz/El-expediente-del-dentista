@@ -232,6 +232,7 @@ fun IpcResponsiveV17Screen(
     var selectedTooth by remember { mutableStateOf(v17Sextants.first().teeth.first()) }
     var selectedSite by remember { mutableStateOf(0) }
     var siteCodes by rememberRecordState("ipc.v17.siteCodes", emptyMap<Int, List<String>>())
+    val ageYears = session.profile.age.trim().toIntOrNull()
 
     fun toothCodes(tooth: Int) = siteCodes[tooth] ?: List(6) { "" }
     fun toothResult(tooth: Int) = highestCodeV17(toothCodes(tooth))
@@ -313,6 +314,7 @@ fun IpcResponsiveV17Screen(
                 FilterChip(
                     selected = toothCodes(selectedTooth)[selectedSite] == code,
                     onClick = { updateSite(code) },
+                    enabled = ClinicalEngines.isIpcPocketCodeAllowed(ageYears, code),
                     label = { Text(code) },
                     modifier = Modifier.fillMaxWidth()
                 )
@@ -326,8 +328,8 @@ fun IpcResponsiveV17Screen(
                 "0 no finding · 1 bleeding · 2 calculus/retentive factor · 3 pocket 4–5 mm · 4 pocket ≥6 mm · X not evaluable."))
         }
         NoticeCard(tr(lang,
-            "Qué escribir: IPC: S1=__ · S2=__ · S3=__ · S4=__ · S5=__ · S6=__. Añade los hallazgos periodontales relevantes.",
-            "What to write: CPI: S1=__ · S2=__ · S3=__ · S4=__ · S5=__ · S6=__. Add relevant periodontal findings."))
+            "Versión didáctica del IPC clásico por sextantes. En el protocolo CPI de la OMS no se registran códigos de bolsas 3–4 en menores de 15 años; por eso se desactivan cuando la edad está capturada. No sustituye el periodontograma completo ni el protocolo epidemiológico vigente.",
+            "Educational version of the classical sextant CPI. The WHO CPI protocol does not record pocket codes 3–4 in patients younger than 15; these are disabled when age is entered. This does not replace a full periodontal chart or the current epidemiological protocol."))
     }
 }
 
