@@ -512,7 +512,9 @@ object ClinicalEngines {
         if (pulpal?.previousRootCanal == true || pulpal?.previousPartialEndo == true) return null
         if (pulpal != null) {
             when (pulpalDiagnosis(pulpal).pulpalEs) {
-                "Necrosis pulpar" -> return "necrosis"
+                // A necrosis-compatible pattern still requires comparative sensibility confirmation;
+                // do not auto-assign an endodontic treatment plan from this screening alone.
+                "Necrosis pulpar" -> return null
                 "Pulpitis irreversible sintomática" -> return "irreversible_pulpitis"
                 "Pulpitis reversible" -> return "reversible_pulpitis"
             }
