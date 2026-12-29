@@ -402,27 +402,27 @@ fun IhosInteractiveV2Screen(
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(5.dp)) {
                         (0..3).forEach { score ->
                             FilterChip(
-                                selected = (session.ihosDebris[selectedTooth] ?: 0) == score,
+                                selected = session.ihosDebris[selectedTooth] == score,
                                 onClick = { onSessionChanged(session.copy(ihosDebris = session.ihosDebris + (selectedTooth to score))) },
                                 label = { Text(score.toString()) },
                                 modifier = Modifier.weight(1f)
                             )
                         }
                     }
-                    IhosScoreImage19(lang,true,session.ihosDebris[selectedTooth] ?: 0)
+                    session.ihosDebris[selectedTooth]?.let { IhosScoreImage19(lang,true,it) }
                     Spacer(Modifier.height(4.dp))
                     Text(tr(lang, "Cálculo", "Calculus"), fontWeight = FontWeight.Black, color = IndexDeep)
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(5.dp)) {
                         (0..3).forEach { score ->
                             FilterChip(
-                                selected = (session.ihosCalculus[selectedTooth] ?: 0) == score,
+                                selected = session.ihosCalculus[selectedTooth] == score,
                                 onClick = { onSessionChanged(session.copy(ihosCalculus = session.ihosCalculus + (selectedTooth to score))) },
                                 label = { Text(score.toString()) },
                                 modifier = Modifier.weight(1f)
                             )
                         }
                     }
-                    IhosScoreImage19(lang,false,session.ihosCalculus[selectedTooth] ?: 0)
+                    session.ihosCalculus[selectedTooth]?.let { IhosScoreImage19(lang,false,it) }
                 }
             }
         }
