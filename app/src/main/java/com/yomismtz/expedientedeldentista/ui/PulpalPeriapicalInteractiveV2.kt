@@ -34,6 +34,7 @@ import com.yomismtz.expedientedeldentista.clinical.ClinicalContent
 import com.yomismtz.expedientedeldentista.clinical.ClinicalEngines
 import com.yomismtz.expedientedeldentista.clinical.EducationalSession
 import com.yomismtz.expedientedeldentista.clinical.PulpalAssessment
+import com.yomismtz.expedientedeldentista.clinical.hasAnyRecordedFinding
 
 private val DxLavender = Color(0xFFE9DDF5)
 private val DxLilac = Color(0xFFD3BCE9)
@@ -51,7 +52,7 @@ fun PulpalPeriapicalInteractiveV2Screen(
     onOpenEndo: () -> Unit,
     onBack: () -> Unit
 ) {
-    val initialPulpalTooth = session.pulpal.tooth.takeIf { it > 0 }
+    val initialPulpalTooth = session.pulpal.tooth.takeIf { session.pulpal.hasAnyRecordedFinding() }
         ?: session.pulpalAssessments.keys.sorted().firstOrNull()
     var primary by remember { mutableStateOf(initialPulpalTooth?.let { it in ClinicalContent.primaryTeeth } == true) }
     val shown = if (primary) ClinicalContent.primaryTeeth else ClinicalContent.permanentTeeth
@@ -59,7 +60,7 @@ fun PulpalPeriapicalInteractiveV2Screen(
     if (selectedTooth !in shown) selectedTooth = shown.first()
 
     val assessment = session.pulpalAssessments[selectedTooth]
-        ?: session.pulpal.takeIf { it.tooth == selectedTooth }
+        ?: session.pulpal.takeIf { it.tooth == selectedTooth && it.hasAnyRecordedFinding() }
         ?: PulpalAssessment(tooth = selectedTooth)
     val result = ClinicalEngines.pulpalDiagnosis(assessment)
 
