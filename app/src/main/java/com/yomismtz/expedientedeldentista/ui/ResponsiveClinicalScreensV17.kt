@@ -388,10 +388,14 @@ fun IhosResponsiveV17Screen(
     val hasIhosData = evaluable.isNotEmpty() && evaluable.all { slot ->
         val tooth = selections[slot.tooth] ?: slot.tooth
         val status = session.teeth[tooth]?.status
+        val indexStatus = session.teeth[slot.tooth]?.status
+        val substitutes = slot.substitutes.toSet() + slot.tooth
+        val selectionValid = tooth in substitutes &&
+            (tooth == slot.tooth || indexStatus in setOf(ToothStatus.MISSING_CARIES, ToothStatus.MISSING_OTHER, ToothStatus.UNERUPTED))
         val present = status !in setOf(ToothStatus.MISSING_CARIES, ToothStatus.MISSING_OTHER, ToothStatus.UNERUPTED)
         val debrisScore = session.ihosDebris[tooth]
         val calculusScore = session.ihosCalculus[tooth]
-        present && debrisScore != null && debrisScore in 0..3 && calculusScore != null && calculusScore in 0..3
+        selectionValid && present && debrisScore != null && debrisScore in 0..3 && calculusScore != null && calculusScore in 0..3
     }
     val debris = if (!hasIhosData) 0.0 else evaluable.map { session.ihosDebris.getValue(selections[it.tooth] ?: it.tooth) }.average()
     val calculus = if (!hasIhosData) 0.0 else evaluable.map { session.ihosCalculus.getValue(selections[it.tooth] ?: it.tooth) }.average()
