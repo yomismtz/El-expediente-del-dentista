@@ -182,7 +182,7 @@ object ClinicalEngines {
 
     /** A sextant is pending until all teeth have been assessed; it is X only when fewer than two teeth remain evaluable. */
     fun ipcSextantHighest(toothResults: List<String>): String {
-        val evaluable = toothResults.count { it.toIntOrNull() in 0..4 }
+        val evaluable = toothResults.count { value -> value.toIntOrNull()?.let { it in 0..4 } == true }
         return when {
             evaluable >= 2 -> ipcHighest(toothResults)
             toothResults.isNotEmpty() && toothResults.all { it.isNotBlank() } -> "X"
