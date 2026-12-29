@@ -233,28 +233,15 @@ fun IpcResponsiveV17Screen(
 
     fun toothCodes(tooth: Int) = siteCodes[tooth] ?: List(6) { "" }
     fun toothResult(tooth: Int) = highestCodeV17(toothCodes(tooth))
-    fun sextantResult(s: V17Sextant): String {
-        val results = s.teeth.map { toothResult(it) }
-        val evaluable = results.count { it.isNotBlank() && it != "X" }
-        return when {
-            evaluable >= 2 -> highestCodeV17(results)
-            results.all { it == "X" } -> "X"
-            else -> ""
-        }
-    }
+    fun sextantResult(s: V17Sextant): String =
+        ClinicalEngines.ipcSextantHighest(s.teeth.map { toothResult(it) })
     fun updateSite(code: String) {
         val list = toothCodes(selectedTooth).toMutableList()
         list[selectedSite] = code
         val updated = siteCodes + (selectedTooth to list)
         siteCodes = updated
         val summary = v17Sextants.map { s ->
-            val results = s.teeth.map { highestCodeV17(updated[it] ?: List(6) { "" }) }
-            val evaluable = results.count { it.isNotBlank() && it != "X" }
-            when {
-                evaluable >= 2 -> highestCodeV17(results)
-                results.all { it == "X" } -> "X"
-                else -> ""
-            }
+            ClinicalEngines.ipcSextantHighest(s.teeth.map { highestCodeV17(updated[it] ?: List(6) { "" }) })
         }
         onSessionChanged(session.copy(ipcCodes = summary))
     }
