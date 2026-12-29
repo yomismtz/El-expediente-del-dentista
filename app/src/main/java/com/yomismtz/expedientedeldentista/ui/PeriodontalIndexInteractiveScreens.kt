@@ -89,10 +89,7 @@ private val ipcSextants = listOf(
     IpcSextant(6, "44–48", listOf(44, 45, 46, 47, 48))
 )
 
-private fun highestIpc(codes: List<String>): String {
-    val numeric = codes.mapNotNull { it.toIntOrNull() }
-    return if (numeric.isNotEmpty()) numeric.maxOrNull().toString() else if (codes.any { it == "X" }) "X" else ""
-}
+private fun highestIpc(codes: List<String>): String = ClinicalEngines.ipcHighest(codes)
 
 @Composable
 fun IpcInteractiveV2Screen(
@@ -108,11 +105,8 @@ fun IpcInteractiveV2Screen(
 
     fun toothCodes(tooth: Int): List<String> = siteCodes[tooth] ?: List(6) { "" }
     fun toothResult(tooth: Int): String = highestIpc(toothCodes(tooth))
-    fun sextantResult(s: IpcSextant): String {
-        val toothResults = s.teeth.map { toothResult(it) }
-        val evaluable = toothResults.count { it.isNotBlank() && it != "X" }
-        return if (evaluable < 2) "X" else highestIpc(toothResults)
-    }
+    fun sextantResult(s: IpcSextant): String =
+        ClinicalEngines.ipcSextantHighest(s.teeth.map { toothResult(it) })
     fun syncSession(newMap: Map<Int, List<String>>) {
         siteCodes = newMap
         val sextantCodes = ipcSextants.map { s ->
