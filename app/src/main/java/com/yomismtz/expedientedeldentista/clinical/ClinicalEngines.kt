@@ -362,7 +362,7 @@ object ClinicalEngines {
 
     fun pulpalSummary(session: EducationalSession, lang: String): String {
         val assessments = session.pulpalAssessments.ifEmpty {
-            if (session.pulpal.tooth != 0) mapOf(session.pulpal.tooth to session.pulpal) else emptyMap()
+            if (session.pulpal.hasAnyRecordedFinding()) mapOf(session.pulpal.tooth to session.pulpal) else emptyMap()
         }
         if (assessments.isEmpty()) {
             return if (lang == "en") "No pulpal/periapical assessment recorded" else "Sin evaluación pulpar/periapical registrada"
