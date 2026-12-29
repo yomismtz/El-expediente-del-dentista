@@ -506,7 +506,7 @@ object ClinicalEngines {
 
     fun derivedTreatmentPlanId(session: EducationalSession, tooth: Int): String? {
         val record = session.teeth[tooth] ?: ToothRecord()
-        val pulpal = session.pulpalAssessments[tooth] ?: session.pulpal.takeIf { it.tooth == tooth }
+        val pulpal = (session.pulpalAssessments[tooth] ?: session.pulpal.takeIf { it.tooth == tooth })?.copy(tooth = tooth)
 
         // Previously treated/initiated teeth need case-specific review, not a new primary endodontic plan.
         if (pulpal?.previousRootCanal == true || pulpal?.previousPartialEndo == true) return null
