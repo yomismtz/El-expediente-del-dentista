@@ -33,6 +33,7 @@ class ClinicalEnginesEmptyStateTest {
     @Test fun ipcSextantSeparatesIncompleteFromExcluded() {
         assertEquals("", ClinicalEngines.ipcSextantHighest(listOf("0", "", "", "", "")))
         assertEquals("X", ClinicalEngines.ipcSextantHighest(listOf("0", "X", "X", "X", "X")))
+        assertEquals("", ClinicalEngines.ipcSextantHighest(listOf("0", "9", "X", "", "")))
         assertEquals("2", ClinicalEngines.ipcSextantHighest(listOf("0", "2", "", "", "")))
     }
 
