@@ -9,6 +9,9 @@ data class CariesIndexAssessment(val status: CariesIndexStatus, val result: Inde
 object ClinicalEngines {
     fun isPrimaryTooth(tooth: Int): Boolean = tooth in ClinicalContent.primaryTeeth
 
+    fun ageYearsFromProfile(value: String): Int? =
+        value.trim().takeWhile { it.isDigit() }.toIntOrNull()
+
     // WHO Oral Health Surveys, 5th ed.: permanent DMFT is based on all 32 teeth.
     private fun cariesIndexDomain(primary: Boolean): List<Int> =
         if (primary) ClinicalContent.primaryTeeth else ClinicalContent.permanentTeeth
@@ -82,7 +85,7 @@ object ClinicalEngines {
             }
             merged[tooth] = existing.copy(status = status)
         }
-        val ageYears = session.profile.age.trim().toIntOrNull()
+        val ageYears = ageYearsFromProfile(session.profile.age)
         val includeMissingOther = !primary && ageYears != null && ageYears >= 30
         return cariesIndexAssessment(merged, primary, includeMissingOther)
     }
