@@ -101,13 +101,18 @@ private fun photoBitmapV43(context:android.content.Context,uriText:String,maxSid
     val local=if(uri.scheme=="file") File(uri.path.orEmpty()) else null
     val vault=ClinicalFileVault(context)
     val decrypted=local?.takeIf{vault.isEncryptedFile(it)}?.let{vault.decryptToCache(it)}
-    val inputUri=decrypted?.let{Uri.fromFile(it)} ?: uri
-    val bounds=BitmapFactory.Options().apply{inJustDecodeBounds=true}
-    context.contentResolver.openInputStream(inputUri)?.use{BitmapFactory.decodeStream(it,null,bounds)}
-    var sample=1
-    while(bounds.outWidth/sample>maxSide*2 || bounds.outHeight/sample>maxSide*2) sample*=2
-    val options=BitmapFactory.Options().apply{inSampleSize=sample.coerceAtLeast(1)}
-    context.contentResolver.openInputStream(inputUri)?.use{BitmapFactory.decodeStream(it,null,options)}
+    try {
+        val inputUri=decrypted?.let{Uri.fromFile(it)} ?: uri
+        val bounds=BitmapFactory.Options().apply{inJustDecodeBounds=true}
+        context.contentResolver.openInputStream(inputUri)?.use{BitmapFactory.decodeStream(it,null,bounds)}
+        var sample=1
+        while(bounds.outWidth/sample>maxSide*2 || bounds.outHeight/sample>maxSide*2) sample*=2
+        val options=BitmapFactory.Options().apply{inSampleSize=sample.coerceAtLeast(1)}
+        context.contentResolver.openInputStream(inputUri)?.use{BitmapFactory.decodeStream(it,null,options)}
+    } finally {
+        // Plaintext exists only for the duration of decoding; remove the cache copy immediately.
+        decrypted?.delete()
+    }
 }.getOrNull()
 
 private fun adjustedPhotoV43(source:Bitmap,brightness:Float,contrast:Float,sharpness:Float):Bitmap {
