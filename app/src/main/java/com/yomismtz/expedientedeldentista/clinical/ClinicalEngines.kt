@@ -300,22 +300,29 @@ object ClinicalEngines {
         val records = session.periodontogram.values
         if (records.isEmpty()) return if (lang == "en") "No periodontal chart data yet." else "Aún no hay datos en el periodontograma."
         val measuredDepths = records.flatMap { record ->
-            record.probingDepthRecordedSites.mapNotNull { record.probingDepths.getOrNull(it) }
+            val sites = record.probingDepthRecordedSites.ifEmpty {
+                record.probingDepths.mapIndexedNotNull { index, value -> if (value != 0) index else null }.toSet()
+            }
+            sites.mapNotNull { record.probingDepths.getOrNull(it) }
         }
         val maxPocket = measuredDepths.maxOrNull()
-        val bleedingCount = records.count { it.bleeding }
-        val suppuration = records.any { it.suppuration }
+        val bleedingCount = records.sumOf { record ->
+            if (record.bleedingSites.isNotEmpty()) record.bleedingSites.size else if (record.bleeding) 1 else 0
+        }
+        val suppurationCount = records.sumOf { record ->
+            if (record.suppurationSites.isNotEmpty()) record.suppurationSites.size else if (record.suppuration) 1 else 0
+        }
         val severeMobility = records.any { it.mobilityRecorded && it.mobility >= 2 }
         val depthTextEs = maxPocket?.let { "$it mm" } ?: "pendiente"
         val depthTextEn = maxPocket?.let { "$it mm" } ?: "pending"
-        val es = "Profundidad máxima registrada: $depthTextEs. Dientes con sangrado: $bleedingCount. " +
-            (if (suppuration) "Hay supuración registrada. " else "") +
+        val es = "Profundidad máxima registrada: $depthTextEs. Sitios con sangrado marcado: $bleedingCount. " +
+            (if (suppurationCount > 0) "Sitios con supuración marcada: $suppurationCount. " else "") +
             (if (severeMobility) "Existe movilidad grado 2–3. " else "") +
-            "El diagnóstico periodontal definitivo requiere integrar pérdida de inserción, radiografías, extensión y factores de riesgo."
-        val en = "Maximum recorded probing depth: $depthTextEn. Teeth with bleeding: $bleedingCount. " +
-            (if (suppuration) "Suppuration is recorded. " else "") +
+            "El diagnóstico periodontal definitivo requiere integrar nivel de inserción clínica, radiografías, extensión y factores de riesgo."
+        val en = "Maximum recorded probing depth: $depthTextEn. Sites with marked bleeding: $bleedingCount. " +
+            (if (suppurationCount > 0) "Sites with marked suppuration: $suppurationCount. " else "") +
             (if (severeMobility) "Grade 2–3 mobility is present. " else "") +
-            "Definitive periodontal diagnosis requires attachment loss, radiographs, extent and risk factors."
+            "Definitive periodontal diagnosis requires clinical attachment level, radiographs, extent and risk factors."
         return if (lang == "en") en else es
     }
 
