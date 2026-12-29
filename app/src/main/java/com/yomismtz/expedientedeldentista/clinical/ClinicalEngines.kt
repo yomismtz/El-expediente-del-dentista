@@ -176,8 +176,18 @@ object ClinicalEngines {
     }
 
     fun ipcHighest(codes: List<String>): String {
-        val valid = codes.mapNotNull { it.toIntOrNull()?.takeIf { code -> code in 0..4 } }
+        val valid = codes.mapNotNull { it.trim().toIntOrNull()?.takeIf { code -> code in 0..4 } }
         return valid.maxOrNull()?.toString() ?: if (codes.any { it.trim().uppercase() == "X" }) "X" else ""
+    }
+
+    /** A sextant is pending until all teeth have been assessed; it is X only when fewer than two teeth remain evaluable. */
+    fun ipcSextantHighest(toothResults: List<String>): String {
+        val evaluable = toothResults.count { it.toIntOrNull() in 0..4 }
+        return when {
+            evaluable >= 2 -> ipcHighest(toothResults)
+            toothResults.isNotEmpty() && toothResults.all { it.isNotBlank() } -> "X"
+            else -> ""
+        }
     }
 
     fun ipcInterpretation(code: String, lang: String): String {
