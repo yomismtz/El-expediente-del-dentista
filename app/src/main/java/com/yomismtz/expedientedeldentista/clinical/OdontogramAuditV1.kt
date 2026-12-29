@@ -13,7 +13,9 @@ data class OdontogramAuditIssue(
  */
 fun auditOdontogram(session: EducationalSession): List<OdontogramAuditIssue> {
     val issues = mutableListOf<OdontogramAuditIssue>()
-    session.teeth.forEach { (tooth, record) ->
+    val allTeeth = session.teeth.keys + session.odontogramSurfaces.keys + session.icdasSurfaceRecords.keys
+    allTeeth.forEach { tooth ->
+        val record = session.teeth[tooth] ?: ToothRecord()
         val marks = session.odontogramSurfaces[tooth].orEmpty()
         val icdas = session.icdasSurfaceRecords[tooth].orEmpty()
         val specialCodes = icdas.values.mapNotNull { it.specialCode }.toSet()
@@ -21,8 +23,8 @@ fun auditOdontogram(session: EducationalSession): List<OdontogramAuditIssue> {
         val unavailable = absent || record.status == ToothStatus.UNERUPTED
         if (unavailable && marks.isNotEmpty()) {
             issues += OdontogramAuditIssue(tooth, "MISSING_WITH_SURFACE_MARKS",
-                "El diente está marcado ausente, pero conserva marcas de superficies.",
-                "The tooth is marked missing but still has conventional surface marks.")
+                "El diente está marcado ausente o no erupcionado, pero conserva marcas de superficies.",
+                "The tooth is marked missing or unerupted but still has conventional surface marks.")
         }
         val compatibleSpecialStatus = when (record.status) {
             ToothStatus.MISSING_CARIES -> specialCodes.any { it in setOf(91, 93, 97) }
@@ -35,12 +37,12 @@ fun auditOdontogram(session: EducationalSession): List<OdontogramAuditIssue> {
                 "El estado del diente no coincide con los registros ICDAS conservados; revisar antes de cerrar.",
                 "The tooth status conflicts with retained ICDAS records; review before closing.")
         }
-        if (record.status != ToothStatus.MISSING_CARIES && 97 in specialCodes) {
+        if (record.status != ToothStatus.MISSING_CARIES && specialCodes.any { it in setOf(91, 93, 97) }) {
             issues += OdontogramAuditIssue(tooth, "ICDAS_97_STATUS_MISMATCH",
                 "ICDAS 97 indica ausencia por caries; revisar el estado general del diente.",
                 "ICDAS 97 indicates missing due to caries; review whole-tooth status.")
         }
-        if (record.status != ToothStatus.MISSING_OTHER && 98 in specialCodes) {
+        if (record.status != ToothStatus.MISSING_OTHER && specialCodes.any { it in setOf(90, 92, 98) }) {
             issues += OdontogramAuditIssue(tooth, "ICDAS_98_STATUS_MISMATCH",
                 "ICDAS 98 indica ausencia por otra causa; revisar el estado general del diente.",
                 "ICDAS 98 indicates missing for another reason; review whole-tooth status.")
