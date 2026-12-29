@@ -73,12 +73,14 @@ fun PulpalPeriapicalInteractiveV2Screen(
 
     val missingTestsEs = buildList {
         if (!assessment.coldPositive && !assessment.sensitivityNegative) add("prueba de sensibilidad al frío o prueba equivalente comparativa")
+        if (assessment.sensitivityNegative) add("confirmar la ausencia de respuesta comparando con dientes control y considerar otra prueba de sensibilidad cuando esté indicada")
         if (!assessment.percussionPain && !assessment.palpationPain) add("percusión y palpación apical documentadas")
         if (!assessment.apicalRadiolucency && !assessment.widenedPdl && !assessment.apicalRadiopacity) add("valoración radiográfica cuando esté indicada")
         if (!assessment.deepCariesOrExposure && !assessment.previousRootCanal && !assessment.previousPartialEndo) add("correlación con profundidad de lesión/restauración y antecedentes endodónticos")
     }
     val missingTestsEn = buildList {
         if (!assessment.coldPositive && !assessment.sensitivityNegative) add("cold sensitivity or an equivalent comparative test")
+        if (assessment.sensitivityNegative) add("confirm the absent response against control teeth and consider another sensibility test when indicated")
         if (!assessment.percussionPain && !assessment.palpationPain) add("documented percussion and apical palpation")
         if (!assessment.apicalRadiolucency && !assessment.widenedPdl && !assessment.apicalRadiopacity) add("radiographic assessment when indicated")
         if (!assessment.deepCariesOrExposure && !assessment.previousRootCanal && !assessment.previousPartialEndo) add("correlation with lesion/restoration depth and endodontic history")
@@ -122,7 +124,7 @@ fun PulpalPeriapicalInteractiveV2Screen(
                     FilterChip(!primary, { primary = false; selectedTooth = ClinicalContent.permanentTeeth.first() }, { Text(tr(lang, "Permanente", "Permanent")) })
                     FilterChip(primary, { primary = true; selectedTooth = ClinicalContent.primaryTeeth.first() }, { Text(tr(lang, "Temporal", "Primary")) })
                 }
-                DentalArchSelector(shown, selectedTooth, { selectedTooth = it; update(session.pulpal.copy(tooth = it)) }) { it == session.pulpal.tooth }
+                DentalArchSelector(shown, selectedTooth, { selectedTooth = it }) { it == selectedTooth }
             }
         }
 
