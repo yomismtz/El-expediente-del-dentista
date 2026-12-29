@@ -336,6 +336,9 @@ fun IpcResponsiveV17Screen(
                 "0 sin hallazgo · 1 sangrado · 2 cálculo/factor retentivo · 3 bolsa 4–5 mm · 4 bolsa ≥6 mm · X no evaluable.",
                 "0 no finding · 1 bleeding · 2 calculus/retentive factor · 3 pocket 4–5 mm · 4 pocket ≥6 mm · X not evaluable."))
         }
+        if (ageYears == null) {
+            Text(tr(lang,"Registra la edad del paciente para habilitar la evaluación de bolsas periodontales (códigos 3/4).","Enter the patient's age to enable periodontal pocket assessment (codes 3/4)."),color=MaterialTheme.colorScheme.error,fontWeight=FontWeight.SemiBold)
+        }
         if (ageYears != null && ageYears < 15 && siteCodes.values.flatten().any { it == "3" || it == "4" }) {
             Text(tr(lang,"Hay códigos 3/4 guardados previamente para un paciente menor de 15 años. Se conservaron, pero deben revisarse según el protocolo; no se borraron automáticamente.","Previously saved codes 3/4 exist for a patient younger than 15. They were preserved, but must be reviewed against the protocol; they were not deleted automatically."),color=MaterialTheme.colorScheme.error,fontWeight=FontWeight.SemiBold)
         }
