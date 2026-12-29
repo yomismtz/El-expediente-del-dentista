@@ -64,16 +64,57 @@ class ClinicalEnginesEmptyStateTest {
         assertNull(ClinicalEngines.derivedTreatmentPlanId(s, 16))
     }
 
-    @Test fun necrosisEvidenceCanDeriveNecrosisPlan() {
-        val s = EducationalSession(pulpal = PulpalAssessment(tooth = 16, sensitivityNegative = true, deepCariesOrExposure = true))
-        val dx = ClinicalEngines.pulpalDiagnosis(s.pulpal)
-        assertTrue(dx.pulpalEs.contains("Necrosis pulpar"))
-        assertEquals("necrosis", ClinicalEngines.derivedTreatmentPlanId(s, 16))
+    @Test fun necrosisNeedsNegativeSensibilityAndApicalRadiographicSupport() {
+        val insufficient = EducationalSession(pulpal = PulpalAssessment(tooth = 16, sensitivityNegative = true, deepCariesOrExposure = true))
+        assertTrue(ClinicalEngines.pulpalDiagnosis(insufficient.pulpal).pulpalEs.contains("no concluida"))
+        assertNull(ClinicalEngines.derivedTreatmentPlanId(insufficient, 16))
+
+        val supported = EducationalSession(pulpal = PulpalAssessment(tooth = 16, sensitivityNegative = true, apicalRadiolucency = true))
+        assertTrue(ClinicalEngines.pulpalDiagnosis(supported.pulpal).pulpalEs.contains("Necrosis pulpar"))
+        assertEquals("necrosis", ClinicalEngines.derivedTreatmentPlanId(supported, 16))
     }
 
     @Test fun isolatedNegativeSensibilityTestDoesNotDiagnoseNecrosis() {
-        val result = ClinicalEngines.pulpalDiagnosis(PulpalAssessment(tooth = 16, sensitivityNegative = true))
+        val session = EducationalSession(pulpal = PulpalAssessment(tooth = 16, sensitivityNegative = true))
+        val result = ClinicalEngines.pulpalDiagnosis(session.pulpal)
         assertTrue(result.pulpalEs.contains("no concluida"))
+        assertNull(ClinicalEngines.derivedTreatmentPlanId(session, 16))
+    }
+
+    @Test fun fistulaWithoutApicalEvidenceDoesNotDiagnoseChronicAbscess() {
+        val result = ClinicalEngines.pulpalDiagnosis(PulpalAssessment(tooth = 16, sensitivityNegative = true, fistula = true))
+        assertTrue(result.apicalEs.contains("no concluida"))
+    }
+
+    @Test fun previouslyTreatedToothDoesNotReceiveNewPrimaryEndodonticPlan() {
+        val session = EducationalSession(
+            pulpal = PulpalAssessment(tooth = 16, previousRootCanal = true),
+            teeth = mapOf(16 to ToothRecord(status = ToothStatus.CARIES))
+        )
+        assertNull(ClinicalEngines.derivedTreatmentPlanId(session, 16))
+    }
+
+    @Test fun combinedIcdasUsesCariesDigitNotRestorationDigit() {
+        val initial = EducationalSession(teeth = mapOf(16 to ToothRecord(icdas = 32)))
+        val cavitated = EducationalSession(teeth = mapOf(16 to ToothRecord(icdas = 33)))
+        assertEquals("initial_caries", ClinicalEngines.derivedTreatmentPlanId(initial, 16))
+        assertEquals("cavitated_caries", ClinicalEngines.derivedTreatmentPlanId(cavitated, 16))
+    }
+
+    @Test fun icdasSpecialCodesAreNotMisreadAsCavitatedCaries() {
+        val special = EducationalSession(
+            teeth = mapOf(16 to ToothRecord(icdas = 97)),
+            icdasSurfaceRecords = mapOf(16 to mapOf(Surface.OCCLUSAL to IcdasSurfaceRecord(specialCode = 97)))
+        )
+        assertNull(ClinicalEngines.derivedTreatmentPlanId(special, 16))
+    }
+
+    @Test fun conventionalSurfaceCariesOverridesRestoredToothStatusForTreatmentSuggestion() {
+        val session = EducationalSession(
+            teeth = mapOf(16 to ToothRecord(status = ToothStatus.RESTORED)),
+            odontogramSurfaces = mapOf(16 to mapOf(Surface.OCCLUSAL to SurfaceMark.CARIES))
+        )
+        assertEquals("cavitated_caries", ClinicalEngines.derivedTreatmentPlanId(session, 16))
     }
 
     @Test fun deepCariesAloneDoesNotDiagnoseIrreversiblePulpitis() {
