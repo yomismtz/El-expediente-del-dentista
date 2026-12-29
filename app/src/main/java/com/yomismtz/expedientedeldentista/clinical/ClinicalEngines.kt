@@ -49,9 +49,30 @@ object ClinicalEngines {
         return CariesIndexAssessment(status, IndexResult(carious, missingDueToCaries, restored, carious + missingDueToCaries + restored), assessed.size, domain.size, domain - assessed)
     }
 
+    /**
+     * Session-aware assessment: surface findings take precedence over a tooth-level
+     * "restored" label when active caries is also recorded on that tooth.
+     */
+    fun cariesIndexAssessment(session: EducationalSession, primary: Boolean): CariesIndexAssessment {
+        val merged = session.teeth.toMutableMap()
+        session.odontogramSurfaces.forEach { (tooth, surfaces) ->
+            val existing = merged[tooth] ?: ToothRecord()
+            val marks = surfaces.values
+            val status = when {
+                existing.status in setOf(ToothStatus.MISSING_CARIES, ToothStatus.MISSING_OTHER, ToothStatus.UNERUPTED) -> existing.status
+                marks.any { it == SurfaceMark.CARIES } -> ToothStatus.CARIES
+                marks.any { it == SurfaceMark.RESTORATION } -> ToothStatus.RESTORED
+                marks.any { it == SurfaceMark.SEALANT } -> ToothStatus.SEALANT
+                else -> existing.status
+            }
+            merged[tooth] = existing.copy(status = status)
+        }
+        return cariesIndexAssessment(merged, primary)
+    }
+
     fun cariesIndexSummary(session: EducationalSession, lang: String): String {
-        val permanent = cariesIndexAssessment(session.teeth, primary = false)
-        val primary = cariesIndexAssessment(session.teeth, primary = true)
+        val permanent = cariesIndexAssessment(session, primary = false)
+        val primary = cariesIndexAssessment(session, primary = true)
         fun indexText(assessment: CariesIndexAssessment, isPrimary: Boolean): String {
             val result = assessment.result
             val counts = if (isPrimary) "c=${result.carious}, e=${result.missing}, o=${result.filled}" else "C=${result.carious}, P=${result.missing}, O=${result.filled}"
@@ -119,8 +140,12 @@ object ClinicalEngines {
         val selected = slots.map { candidates ->
             candidates.firstOrNull { tooth ->
                 when (session.teeth[tooth]?.status) {
-                    ToothStatus.MISSING_CARIES, ToothStatus.MISSING_OTHER -> false
-                    else -> session.ihosDebris.containsKey(tooth) && session.ihosCalculus.containsKey(tooth)
+                    ToothStatus.MISSING_CARIES, ToothStatus.MISSING_OTHER, ToothStatus.UNERUPTED -> false
+                    else -> {
+                        val debris = session.ihosDebris[tooth]
+                        val calculus = session.ihosCalculus[tooth]
+                        debris != null && calculus != null && debris in 0..3 && calculus in 0..3
+                    }
                 }
             }
         }
@@ -150,7 +175,8 @@ object ClinicalEngines {
     }
 
     fun ipcHighest(codes: List<String>): String {
-        return codes.mapNotNull { it.toIntOrNull() }.maxOrNull()?.toString() ?: if (codes.any { it == "X" }) "X" else ""
+        val valid = codes.mapNotNull { it.toIntOrNull()?.takeIf { code -> code in 0..4 } }
+        return valid.maxOrNull()?.toString() ?: if (codes.any { it.trim().uppercase() == "X" }) "X" else ""
     }
 
     fun ipcInterpretation(code: String, lang: String): String {
