@@ -51,9 +51,11 @@ fun PulpalPeriapicalInteractiveV2Screen(
     onOpenEndo: () -> Unit,
     onBack: () -> Unit
 ) {
-    var primary by remember { mutableStateOf(false) }
+    val initialPulpalTooth = session.pulpal.tooth.takeIf { it > 0 }
+        ?: session.pulpalAssessments.keys.sorted().firstOrNull()
+    var primary by remember { mutableStateOf(initialPulpalTooth in ClinicalContent.primaryTeeth) }
     val shown = if (primary) ClinicalContent.primaryTeeth else ClinicalContent.permanentTeeth
-    var selectedTooth by remember { mutableStateOf(session.pulpal.tooth.takeIf { it in shown } ?: shown.first()) }
+    var selectedTooth by remember { mutableStateOf(initialPulpalTooth?.takeIf { it in shown } ?: shown.first()) }
     if (selectedTooth !in shown) selectedTooth = shown.first()
 
     val assessment = session.pulpalAssessments[selectedTooth]
