@@ -128,32 +128,30 @@ object ClinicalEngines {
     }
 
     fun ihosOrNull(session: EducationalSession): Double? {
-        // Each OHI-S index site may use its documented substitute. Calculate only when all six sites have both scores.
-        val slots = listOf(
-            listOf(16, 17, 18),
-            listOf(11, 21),
-            listOf(26, 27, 28),
-            listOf(36, 37, 38),
-            listOf(31, 41),
-            listOf(46, 47, 48)
-        )
-        val selected = slots.map { candidates ->
-            candidates.firstOrNull { tooth ->
-                when (session.teeth[tooth]?.status) {
-                    ToothStatus.MISSING_CARIES, ToothStatus.MISSING_OTHER, ToothStatus.UNERUPTED -> false
-                    else -> {
-                        val debris = session.ihosDebris[tooth]
-                        val calculus = session.ihosCalculus[tooth]
-                        debris != null && calculus != null && debris in 0..3 && calculus in 0..3
-                    }
-                }
+        val slots = listOf(16, 11, 26, 36, 31, 46)
+        val excluded = session.ihosExcludedSlots
+        val evaluableSlots = slots.filterNot { it in excluded }
+        if (evaluableSlots.isEmpty()) return null
+        val selected = evaluableSlots.map { indexTooth ->
+            val tooth = session.ihosSelectedTeeth[indexTooth] ?: indexTooth
+            val allowed = when (indexTooth) {
+                16 -> setOf(16, 17, 18)
+                11 -> setOf(11, 21)
+                26 -> setOf(26, 27, 28)
+                36 -> setOf(36, 37, 38)
+                31 -> setOf(31, 41)
+                46 -> setOf(46, 47, 48)
+                else -> emptySet()
             }
+            if (tooth !in allowed) return null
+            val status = session.teeth[tooth]?.status
+            if (status in setOf(ToothStatus.MISSING_CARIES, ToothStatus.MISSING_OTHER, ToothStatus.UNERUPTED)) return null
+            val debris = session.ihosDebris[tooth]
+            val calculus = session.ihosCalculus[tooth]
+            if (debris == null || debris !in 0..3 || calculus == null || calculus !in 0..3) return null
+            debris + calculus
         }
-        if (selected.any { it == null }) return null
-        val total = selected.filterNotNull().sumOf { tooth ->
-            session.ihosDebris.getValue(tooth) + session.ihosCalculus.getValue(tooth)
-        }
-        return total.toDouble() / selected.size
+        return selected.average()
     }
 
     fun olearyPercentage(session: EducationalSession): Double = olearyPercentageOrNull(session) ?: 0.0
