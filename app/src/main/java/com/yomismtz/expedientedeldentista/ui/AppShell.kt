@@ -18,6 +18,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
@@ -50,6 +51,14 @@ import com.yomismtz.expedientedeldentista.settings.AppPreferences
 import com.yomismtz.expedientedeldentista.settings.ClinicianTitle
 import com.yomismtz.expedientedeldentista.settings.FontStyle
 import com.yomismtz.expedientedeldentista.settings.PaletteStyle
+import com.yomismtz.expedientedeldentista.settings.BirdPaletteStyle
+import com.yomismtz.expedientedeldentista.settings.CardShapeStyle
+import com.yomismtz.expedientedeldentista.settings.ColorVisionMode
+import com.yomismtz.expedientedeldentista.settings.TextSizeStyle
+import com.yomismtz.expedientedeldentista.settings.TouchTargetStyle
+import com.yomismtz.expedientedeldentista.ui.theme.BirdPaletteChoices
+import com.yomismtz.expedientedeldentista.ui.theme.paletteDisplayName
+import com.yomismtz.expedientedeldentista.ui.theme.paletteSwatches
 
 @Composable
 fun AppRoot(
@@ -384,7 +393,7 @@ private fun SettingsScreen(
             }
         }
         item {
-            SectionCard(tr(lang, "Doctor / Doctora", "Professional title")) {
+            SectionCard(tr(lang, "Tratamiento profesional", "Professional title")) {
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     FilterChip(preferences.clinicianTitle == ClinicianTitle.DOCTOR, { onPreferencesChanged(preferences.copy(clinicianTitle = ClinicianTitle.DOCTOR)) }, { Text("Doctor") })
                     FilterChip(preferences.clinicianTitle == ClinicianTitle.DOCTORA, { onPreferencesChanged(preferences.copy(clinicianTitle = ClinicianTitle.DOCTORA)) }, { Text("Doctora") })
@@ -392,17 +401,43 @@ private fun SettingsScreen(
             }
         }
         item {
-            SectionCard(tr(lang, "Paleta", "Palette")) {
-                PaletteStyle.entries.forEach { style ->
-                    val label = when (style) {
-                        PaletteStyle.WOOD -> tr(lang, "Madera clásica", "Classic wood")
-                        PaletteStyle.CLINICAL_GREEN -> tr(lang, "Verde clínico", "Clinical green")
-                        PaletteStyle.DENTAL_BLUE -> tr(lang, "Azul dental", "Dental blue")
-                        PaletteStyle.WINE -> tr(lang, "Vino", "Wine")
-                        PaletteStyle.SAGE -> tr(lang, "Salvia", "Sage")
-                        PaletteStyle.MONO -> tr(lang, "Blanco/negro", "Monochrome")
+            SectionCard(tr(lang, "Paletas de aves · 25 opciones", "Bird palettes · 25 options")) {
+                Text(tr(lang, "Selecciona una paleta para aplicar sus colores a la interfaz.", "Choose a palette to apply its colors throughout the interface."), style = MaterialTheme.typography.bodySmall)
+                BirdPaletteChoices.chunked(2).forEach { pair ->
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        pair.forEach { style ->
+                            val selected = preferences.birdPaletteStyle == style
+                            val swatches = paletteSwatches(style).take(4)
+                            FilterChip(
+                                selected = selected,
+                                onClick = { onPreferencesChanged(preferences.copy(birdPaletteStyle = style)) },
+                                label = {
+                                    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                                        Text(paletteDisplayName(style, lang), fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium)
+                                        Row(horizontalArrangement = Arrangement.spacedBy(3.dp)) {
+                                            swatches.forEach { color -> Text("●", color = color, style = MaterialTheme.typography.labelSmall) }
+                                        }
+                                    }
+                                },
+                                modifier = Modifier.weight(1f)
+                            )
+                        }
+                        if (pair.size == 1) Spacer(Modifier.weight(1f))
                     }
-                    FilterChip(preferences.paletteStyle == style, { onPreferencesChanged(preferences.copy(paletteStyle = style)) }, { Text(label) }, modifier = Modifier.padding(end = 4.dp, bottom = 4.dp))
+                }
+            }
+        }
+        item {
+            SectionCard(tr(lang, "Modo de visión del color", "Color vision mode")) {
+                Text(tr(lang, "La interfaz conserva etiquetas y símbolos; no comunica estados únicamente mediante el color.", "The interface retains labels and symbols; states are not communicated by color alone."), style = MaterialTheme.typography.bodySmall)
+                ColorVisionMode.entries.forEach { mode ->
+                    val label = when (mode) {
+                        ColorVisionMode.STANDARD -> tr(lang, "Estándar", "Standard")
+                        ColorVisionMode.RED_GREEN -> tr(lang, "Rojo-verde", "Red-green")
+                        ColorVisionMode.BLUE_YELLOW -> tr(lang, "Azul-amarillo", "Blue-yellow")
+                        ColorVisionMode.MONOCHROME -> tr(lang, "Monocromático", "Monochrome")
+                    }
+                    FilterChip(preferences.colorVisionMode == mode, { onPreferencesChanged(preferences.copy(colorVisionMode = mode)) }, { Text(label) }, modifier = Modifier.padding(end = 5.dp, bottom = 4.dp))
                 }
             }
         }
@@ -419,6 +454,44 @@ private fun SettingsScreen(
                         FontStyle.COMPACT -> tr(lang, "Compacta", "Compact")
                     }
                     FilterChip(preferences.fontStyle == style, { onPreferencesChanged(preferences.copy(fontStyle = style)) }, { Text(label) }, modifier = Modifier.padding(end = 4.dp, bottom = 4.dp))
+                }
+            }
+        }
+        item {
+            SectionCard(tr(lang, "Tamaño del texto", "Text size")) {
+                TextSizeStyle.entries.forEach { style ->
+                    val label = when (style) {
+                        TextSizeStyle.SMALL -> tr(lang, "Pequeño", "Small")
+                        TextSizeStyle.NORMAL -> tr(lang, "Normal", "Normal")
+                        TextSizeStyle.LARGE -> tr(lang, "Grande", "Large")
+                        TextSizeStyle.EXTRA_LARGE -> tr(lang, "Muy grande", "Extra large")
+                    }
+                    FilterChip(preferences.textSizeStyle == style, { onPreferencesChanged(preferences.copy(textSizeStyle = style)) }, { Text(label) }, modifier = Modifier.padding(end = 4.dp, bottom = 4.dp))
+                }
+            }
+        }
+        item {
+            SectionCard(tr(lang, "Forma de las tarjetas", "Card shape")) {
+                CardShapeStyle.entries.forEach { style ->
+                    val label = when (style) {
+                        CardShapeStyle.SOFT -> tr(lang, "Suave", "Soft")
+                        CardShapeStyle.ROUNDED -> tr(lang, "Redondeada", "Rounded")
+                        CardShapeStyle.SQUARE -> tr(lang, "Cuadrada", "Square")
+                    }
+                    FilterChip(preferences.cardShapeStyle == style, { onPreferencesChanged(preferences.copy(cardShapeStyle = style)) }, { Text(label) }, modifier = Modifier.padding(end = 4.dp, bottom = 4.dp))
+                }
+            }
+        }
+        item {
+            SectionCard(tr(lang, "Tamaño de controles táctiles", "Touch target size")) {
+                TouchTargetStyle.entries.forEach { style ->
+                    val label = when (style) {
+                        TouchTargetStyle.STANDARD_48 -> "48 dp"
+                        TouchTargetStyle.COMFORT_56 -> "56 dp"
+                        TouchTargetStyle.LARGE_64 -> "64 dp"
+                        TouchTargetStyle.EXTRA_LARGE_72 -> "72 dp"
+                    }
+                    FilterChip(preferences.touchTargetStyle == style, { onPreferencesChanged(preferences.copy(touchTargetStyle = style)) }, { Text(label) }, modifier = Modifier.padding(end = 4.dp, bottom = 4.dp))
                 }
             }
         }
