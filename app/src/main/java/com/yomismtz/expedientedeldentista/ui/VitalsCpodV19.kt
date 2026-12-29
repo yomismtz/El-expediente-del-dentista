@@ -860,8 +860,8 @@ fun CpodInteractiveV19Screen(lang:String,session:EducationalSession,onSessionCha
             }
         }
         NoticeCard(tr(lang,
-            "La unidad es el diente. Según el método de encuestas de salud bucodental de la OMS (5.ª ed.), el CPOD permanente contempla 32 dientes, incluidos terceros molares; el ceod incluye 20 temporales. Caries activa tiene prioridad sobre una restauración. Ausencias por causas distintas de caries no suman como P/e. ICDAS se registra por superficie y no se convierte automáticamente en CPOD/ceod: confirma la clasificación del diente en este módulo.",
-            "The unit is the tooth. Under the WHO Oral Health Surveys method (5th ed.), permanent DMFT includes 32 teeth, including third molars; dmft includes 20 primary teeth. Active caries takes priority over a restoration. Missing teeth for causes other than caries do not count as M/e. ICDAS is surface-based and is not automatically converted to DMFT/dmft: confirm the tooth classification in this module."
+            "La unidad es el diente. Según la OMS (5.ª ed.), el CPOD permanente contempla 32 dientes, incluidos terceros molares; el ceod incluye 20 temporales. En dentición permanente, la OMS incluye ausencias por caries antes de los 30 años y ausencias por cualquier causa desde los 30. Caries activa tiene prioridad sobre restauración. ICDAS se registra por superficie y no se convierte automáticamente en CPOD/ceod: confirma la clasificación del diente en este módulo.",
+            "The unit is the tooth. Under WHO (5th ed.), permanent DMFT includes 32 teeth, including third molars; dmft includes 20 primary teeth. For permanent teeth, WHO counts caries-related missing teeth under age 30 and missing teeth from any cause from age 30. Active caries takes priority over restorations. ICDAS is surface-based and is not automatically converted to DMFT/dmft: confirm the tooth classification in this module."
         ))
     }
 }
