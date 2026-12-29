@@ -90,6 +90,13 @@ class IcdasCodingTest {
         assertTrue(IcdasSurfaceRecord(restorationCode = 0, cariesCode = 0).isComplete)
     }
 
+    @Test fun implantAndPonticSpecialCodesMapToMissingToothEtiology() {
+        assertEquals(ToothStatus.MISSING_OTHER, IcdasCoding.toothStatusForSpecial(90, ToothStatus.HEALTHY))
+        assertEquals(ToothStatus.MISSING_CARIES, IcdasCoding.toothStatusForSpecial(91, ToothStatus.HEALTHY))
+        assertEquals(ToothStatus.MISSING_OTHER, IcdasCoding.toothStatusForSpecial(92, ToothStatus.HEALTHY))
+        assertEquals(ToothStatus.MISSING_CARIES, IcdasCoding.toothStatusForSpecial(93, ToothStatus.HEALTHY))
+    }
+
     @Test fun specialCode99MapsToUnerupted() {
         assertEquals(ToothStatus.UNERUPTED, IcdasCoding.toothStatusForSpecial(99, ToothStatus.HEALTHY))
         assertEquals(ToothStatus.MISSING_CARIES, IcdasCoding.toothStatusForSpecial(97, ToothStatus.HEALTHY))
