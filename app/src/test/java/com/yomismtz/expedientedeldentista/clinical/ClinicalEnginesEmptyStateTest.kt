@@ -307,6 +307,16 @@ fun mixedDentitionIsNotSilentlyDeclaredComplete() {
         assertEquals(0, assessment.result.filled)
     }
 
+    @Test fun existingRestorationStatusIsNotDowngradedBySeparateSealantMark() {
+        val session = EducationalSession(
+            teeth = mapOf(16 to ToothRecord(status = ToothStatus.RESTORED)),
+            odontogramSurfaces = mapOf(16 to mapOf(Surface.OCCLUSAL to SurfaceMark.SEALANT))
+        )
+        val assessment = ClinicalEngines.cariesIndexAssessment(session, primary = false)
+        assertEquals(1, assessment.result.filled)
+        assertEquals(0, assessment.result.carious)
+    }
+
     @Test fun missingToothStatusDoesNotRetainSurfaceMarksInSessionIndex() {
         val session = EducationalSession(
             teeth = mapOf(16 to ToothRecord(status = ToothStatus.MISSING_CARIES)),
