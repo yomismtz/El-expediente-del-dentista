@@ -382,9 +382,11 @@ fun IhosResponsiveV17Screen(
     val evaluable = v17IhosSlots.filter { it.tooth !in excluded }
     val hasIhosData = evaluable.isNotEmpty() && evaluable.all { slot ->
         val tooth = selections[slot.tooth] ?: slot.tooth
+        val status = session.teeth[tooth]?.status
+        val present = status !in setOf(ToothStatus.MISSING_CARIES, ToothStatus.MISSING_OTHER, ToothStatus.UNERUPTED)
         val debrisScore = session.ihosDebris[tooth]
         val calculusScore = session.ihosCalculus[tooth]
-        debrisScore != null && debrisScore in 0..3 && calculusScore != null && calculusScore in 0..3
+        present && debrisScore != null && debrisScore in 0..3 && calculusScore != null && calculusScore in 0..3
     }
     val debris = if (!hasIhosData) 0.0 else evaluable.map { session.ihosDebris.getValue(selections[it.tooth] ?: it.tooth) }.average()
     val calculus = if (!hasIhosData) 0.0 else evaluable.map { session.ihosCalculus.getValue(selections[it.tooth] ?: it.tooth) }.average()
@@ -429,16 +431,30 @@ fun IhosResponsiveV17Screen(
         }
 
         ResponsiveSectionV17("${tr(lang,"2 · Sitio seleccionado","2 · Selected site")}: ${selectedSlot.tooth}") {
-            val candidates = listOf(selectedSlot.tooth) + selectedSlot.substitutes
-            Text(tr(lang,"Selecciona el diente índice o uno de sus sustitutos permitidos.","Select the index tooth or an allowed substitute."))
-            AdaptiveGridV17(candidates.size, if (profile.largeSystemText || profile.width == ScreenWidthV17.COMPACT) 1 else candidates.size.coerceAtMost(3)) { index ->
-                val tooth = candidates[index]
-                FilterChip(
-                    selected = selectedTooth == tooth && selectedSlot.tooth !in excluded,
-                    onClick = { saveSelections(selections + (selectedSlot.tooth to tooth), excluded - selectedSlot.tooth) },
-                    label = { Text("OD $tooth") },
-                    modifier = Modifier.fillMaxWidth()
-                )
+            val indexStatus = session.teeth[selectedSlot.tooth]?.status
+            val indexUnavailable = indexStatus in setOf(ToothStatus.MISSING_CARIES, ToothStatus.MISSING_OTHER, ToothStatus.UNERUPTED)
+            val candidates = if (!indexUnavailable) {
+                listOf(selectedSlot.tooth)
+            } else {
+                selectedSlot.substitutes.filter { tooth ->
+                    val status = session.teeth[tooth]?.status
+                    status !in setOf(ToothStatus.MISSING_CARIES, ToothStatus.MISSING_OTHER, ToothStatus.UNERUPTED) &&
+                        (tooth in session.presentTeeth || status != null)
+                }
+            }
+            Text(tr(lang,"El sustituto sólo se utiliza cuando el diente índice está ausente o no erupcionado.","A substitute is used only when the index tooth is missing or unerupted."))
+            if (candidates.isEmpty()) {
+                Text(tr(lang,"No hay sustituto documentado como presente. Excluye este sitio si no puede evaluarse.","No substitute is documented as present. Exclude this site if it cannot be assessed."), color = MaterialTheme.colorScheme.error)
+            } else {
+                AdaptiveGridV17(candidates.size, if (profile.largeSystemText || profile.width == ScreenWidthV17.COMPACT) 1 else candidates.size.coerceAtMost(3)) { index ->
+                    val tooth = candidates[index]
+                    FilterChip(
+                        selected = selectedTooth == tooth && selectedSlot.tooth !in excluded,
+                        onClick = { saveSelections(selections + (selectedSlot.tooth to tooth), excluded - selectedSlot.tooth) },
+                        label = { Text("OD $tooth") },
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                }
             }
             FilterChip(
                 selected = selectedSlot.tooth in excluded,
