@@ -19,6 +19,7 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -350,10 +351,22 @@ fun IhosResponsiveV17Screen(
     onBack: () -> Unit
 ) {
     var selectedSlotIndex by remember { mutableStateOf(0) }
-    var selections by remember(session.ihosSelectedTeeth) {
-        mutableStateOf(session.ihosSelectedTeeth.ifEmpty { v17IhosSlots.associate { it.tooth to it.tooth } })
+    val defaultSelections = remember { v17IhosSlots.associate { it.tooth to it.tooth } }
+    // Read legacy per-record selections once as a migration fallback; new writes live in EducationalSession.
+    var legacySelections by rememberRecordState("ihos.v17.selections", defaultSelections)
+    var legacyExcluded by rememberRecordState("ihos.v17.excluded", emptySet<Int>())
+    var selections by remember(session.ihosSelectedTeeth, legacySelections) {
+        mutableStateOf(session.ihosSelectedTeeth.ifEmpty { legacySelections })
     }
-    var excluded by remember(session.ihosExcludedSlots) { mutableStateOf(session.ihosExcludedSlots) }
+    var excluded by remember(session.ihosExcludedSlots, legacyExcluded) {
+        mutableStateOf(if (session.ihosSelectedTeeth.isEmpty() && session.ihosExcludedSlots.isEmpty()) legacyExcluded else session.ihosExcludedSlots)
+    }
+    LaunchedEffect(session.ihosSelectedTeeth, session.ihosExcludedSlots, legacySelections, legacyExcluded) {
+        if (session.ihosSelectedTeeth.isEmpty() && session.ihosExcludedSlots.isEmpty() &&
+            (legacySelections != defaultSelections || legacyExcluded.isNotEmpty())) {
+            onSessionChanged(session.copy(ihosSelectedTeeth = legacySelections, ihosExcludedSlots = legacyExcluded))
+        }
+    }
     val selectedSlot = v17IhosSlots[selectedSlotIndex]
     val selectedTooth = selections[selectedSlot.tooth] ?: selectedSlot.tooth
 
@@ -364,6 +377,8 @@ fun IhosResponsiveV17Screen(
     fun saveSelections(updated: Map<Int, Int>, excludedSlots: Set<Int>) {
         selections = updated
         excluded = excludedSlots
+        legacySelections = updated
+        legacyExcluded = excludedSlots
         onSessionChanged(session.copy(ihosSelectedTeeth = updated, ihosExcludedSlots = excludedSlots))
     }
     val evaluable = v17IhosSlots.filter { it.tooth !in excluded }
