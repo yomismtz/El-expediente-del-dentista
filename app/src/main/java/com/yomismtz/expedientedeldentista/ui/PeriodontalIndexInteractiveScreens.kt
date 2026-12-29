@@ -102,7 +102,7 @@ fun IpcInteractiveV2Screen(
     var selectedTooth by remember { mutableStateOf(ipcSextants.first().teeth.first()) }
     var selectedSite by remember { mutableStateOf(0) }
     var siteCodes by rememberRecordState("ipc.siteCodes", emptyMap<Int, List<String>>())
-    val ageYears = session.profile.age.trim().toIntOrNull()
+    val ageYears = ClinicalEngines.ageYearsFromProfile(session.profile.age)
 
     fun toothCodes(tooth: Int): List<String> = siteCodes[tooth] ?: List(6) { "" }
     fun toothResult(tooth: Int): String = highestIpc(toothCodes(tooth))
