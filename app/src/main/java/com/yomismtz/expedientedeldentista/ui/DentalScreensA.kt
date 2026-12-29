@@ -359,8 +359,8 @@ fun IcdasScreen(lang: String, session: EducationalSession, onSessionChanged: (Ed
 
 @Composable
 fun CpodScreen(lang: String, session: EducationalSession, onBack: () -> Unit) {
-    val permanent=ClinicalEngines.cpod(session.teeth,false)
-    val primary=ClinicalEngines.cpod(session.teeth,true)
+    val permanent=ClinicalEngines.cpod(session,false)
+    val primary=ClinicalEngines.cpod(session,true)
     LazyColumn(Modifier.fillMaxSize().padding(18.dp),verticalArrangement=Arrangement.spacedBy(12.dp)) {
         item { ScreenHeader(tr(lang,"CPOD / ceod","DMFT / dmft"),onBack,tr(lang,"La unidad es el diente completo, no la superficie.","The unit is the whole tooth, not the surface.")) }
         item { SectionCard(tr(lang,"Dentición permanente · CPOD","Permanent dentition · DMFT")) {
