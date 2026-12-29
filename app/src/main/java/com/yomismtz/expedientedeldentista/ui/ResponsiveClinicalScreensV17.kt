@@ -249,6 +249,15 @@ fun IpcResponsiveV17Screen(
         onSessionChanged(session.copy(ipcCodes = summary))
     }
 
+    LaunchedEffect(siteCodes, session.ipcCodes) {
+        if (siteCodes.isNotEmpty()) {
+            val restoredSummary = v17Sextants.map { s ->
+                ClinicalEngines.ipcSextantHighest(s.teeth.map { highestCodeV17(siteCodes[it] ?: List(6) { "" }) })
+            }
+            if (restoredSummary != session.ipcCodes) onSessionChanged(session.copy(ipcCodes = restoredSummary))
+        }
+    }
+
     ResponsiveScreenV17(
         tr(lang, "IPC por sextantes", "CPI by sextants"),
         tr(lang, "Flujo adaptable: sextante → diente → sitio → código.", "Adaptive workflow: sextant → tooth → site → code."),
