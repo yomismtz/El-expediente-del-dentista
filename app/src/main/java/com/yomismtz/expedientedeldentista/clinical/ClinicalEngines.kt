@@ -334,21 +334,23 @@ object ClinicalEngines {
             sites.mapNotNull { record.probingDepths.getOrNull(it) }
         }
         val maxPocket = measuredDepths.maxOrNull()
-        val bleedingCount = records.sumOf { record ->
-            if (record.bleedingSites.isNotEmpty()) record.bleedingSites.size else if (record.bleeding) 1 else 0
-        }
-        val suppurationCount = records.sumOf { record ->
-            if (record.suppurationSites.isNotEmpty()) record.suppurationSites.size else if (record.suppuration) 1 else 0
-        }
+        val bleedingCount = records.sumOf { it.bleedingSites.count { site -> site in 0..5 } }
+        val legacyBleedingTeeth = records.count { it.bleeding && it.bleedingSites.isEmpty() }
+        val suppurationCount = records.sumOf { it.suppurationSites.count { site -> site in 0..5 } }
+        val legacySuppurationTeeth = records.count { it.suppuration && it.suppurationSites.isEmpty() }
         val severeMobility = records.any { it.mobilityRecorded && it.mobility >= 2 }
         val depthTextEs = maxPocket?.let { "$it mm" } ?: "pendiente"
         val depthTextEn = maxPocket?.let { "$it mm" } ?: "pending"
         val es = "Profundidad máxima registrada: $depthTextEs. Sitios con sangrado marcado: $bleedingCount. " +
+            (if (legacyBleedingTeeth > 0) "Registros antiguos con sangrado general por diente: $legacyBleedingTeeth. " else "") +
             (if (suppurationCount > 0) "Sitios con supuración marcada: $suppurationCount. " else "") +
+            (if (legacySuppurationTeeth > 0) "Registros antiguos con supuración general por diente: $legacySuppurationTeeth. " else "") +
             (if (severeMobility) "Existe movilidad grado 2–3. " else "") +
             "El diagnóstico periodontal definitivo requiere integrar nivel de inserción clínica, radiografías, extensión y factores de riesgo."
         val en = "Maximum recorded probing depth: $depthTextEn. Sites with marked bleeding: $bleedingCount. " +
+            (if (legacyBleedingTeeth > 0) "Legacy tooth-level bleeding records: $legacyBleedingTeeth. " else "") +
             (if (suppurationCount > 0) "Sites with marked suppuration: $suppurationCount. " else "") +
+            (if (legacySuppurationTeeth > 0) "Legacy tooth-level suppuration records: $legacySuppurationTeeth. " else "") +
             (if (severeMobility) "Grade 2–3 mobility is present. " else "") +
             "Definitive periodontal diagnosis requires clinical attachment level, radiographs, extent and risk factors."
         return if (lang == "en") en else es
