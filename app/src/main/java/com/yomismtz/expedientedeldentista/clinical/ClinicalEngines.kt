@@ -184,6 +184,10 @@ object ClinicalEngines {
         return valid.maxOrNull()?.toString() ?: if (codes.isNotEmpty() && codes.all { it.trim().uppercase() == "X" }) "X" else ""
     }
 
+    /** WHO CPI pocket-depth codes are not recorded for subjects younger than 15 years. */
+    fun isIpcPocketCodeAllowed(ageYears: Int?, code: String): Boolean =
+        !(ageYears != null && ageYears < 15 && code in setOf("3", "4"))
+
     /** A sextant is pending until all teeth have been assessed; it is X only when fewer than two teeth remain evaluable. */
     fun ipcSextantHighest(toothResults: List<String>): String {
         val evaluable = toothResults.count { value -> value.toIntOrNull()?.let { it in 0..4 } == true }
