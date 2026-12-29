@@ -26,7 +26,8 @@ class ClinicalEnginesEmptyStateTest {
     @Test fun ipcIgnoresOutOfRangeCodesAndKeepsPendingDistinctFromZero() {
         assertEquals("", ClinicalEngines.ipcHighest(emptyList()))
         assertEquals("1", ClinicalEngines.ipcHighest(listOf("9", "1", "pending")))
-        assertEquals("X", ClinicalEngines.ipcHighest(listOf("X", "pending")))
+        assertEquals("", ClinicalEngines.ipcHighest(listOf("X", "pending")))
+        assertEquals("X", ClinicalEngines.ipcHighest(listOf("X", "X")))
     }
 
     @Test fun ipcSextantSeparatesIncompleteFromExcluded() {
