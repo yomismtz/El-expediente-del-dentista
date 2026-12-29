@@ -42,7 +42,7 @@ class ClinicalEnginesEmptyStateTest {
         assertFalse(ClinicalEngines.isIpcPocketCodeAllowed(14, "4"))
         assertTrue(ClinicalEngines.isIpcPocketCodeAllowed(14, "2"))
         assertTrue(ClinicalEngines.isIpcPocketCodeAllowed(15, "4"))
-        assertTrue(ClinicalEngines.isIpcPocketCodeAllowed(null, "4"))
+        assertFalse(ClinicalEngines.isIpcPocketCodeAllowed(null, "4"))
     }
 
     @Test fun ipcSextantSeparatesIncompleteFromExcluded() {
