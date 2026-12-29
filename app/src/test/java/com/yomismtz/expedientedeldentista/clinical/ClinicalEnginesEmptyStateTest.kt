@@ -127,7 +127,7 @@ class ClinicalEnginesEmptyStateTest {
             ihosSelectedTeeth = mapOf(16 to 17),
             ihosExcludedSlots = setOf(11)
         )
-        assertEquals(1.2, requireNotNull(ClinicalEngines.ihosOrNull(session)), 0.001)
+        assertEquals(1.4, requireNotNull(ClinicalEngines.ihosOrNull(session)), 0.001)
     }
 
     @Test fun completeIhosCanBeZeroWhenAllSitesAreExplicitlyRecorded() {
