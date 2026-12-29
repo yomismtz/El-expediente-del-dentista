@@ -30,7 +30,7 @@ object ClinicalEngines {
     }
 
     fun cariesIndexAssessment(teeth: Map<Int, ToothRecord>, primary: Boolean): CariesIndexAssessment {
-        val domain = if (primary) ClinicalContent.primaryTeeth.toSet() else ClinicalContent.permanentTeeth.toSet()
+        val domain = cariesIndexDomain(primary).toSet()
         val assessed = domain.filter { it in teeth }.toSet()
         var carious = 0
         var missingDueToCaries = 0
