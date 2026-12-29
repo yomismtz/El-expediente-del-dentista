@@ -366,6 +366,7 @@ fun mixedDentitionIsNotSilentlyDeclaredComplete() {
 
     @Test fun thirdMolarsAreExcludedFromStandardPermanentCariesIndex() {
         val teeth = mapOf(
+            17 to ToothRecord(status = ToothStatus.HEALTHY),
             18 to ToothRecord(status = ToothStatus.CARIES),
             28 to ToothRecord(status = ToothStatus.MISSING_CARIES)
         )
