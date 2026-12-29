@@ -33,7 +33,14 @@ object ClinicalEngines {
         return IndexResult(c, p, o, c + p + o)
     }
 
-    fun cariesIndexAssessment(teeth: Map<Int, ToothRecord>, primary: Boolean): CariesIndexAssessment {
+    fun cariesIndexAssessment(teeth: Map<Int, ToothRecord>, primary: Boolean): CariesIndexAssessment =
+        cariesIndexAssessment(teeth, primary, includeMissingOther = false)
+
+    private fun cariesIndexAssessment(
+        teeth: Map<Int, ToothRecord>,
+        primary: Boolean,
+        includeMissingOther: Boolean
+    ): CariesIndexAssessment {
         val domain = cariesIndexDomain(primary).toSet()
         val assessed = domain.filter { it in teeth }.toSet()
         var carious = 0
@@ -43,8 +50,9 @@ object ClinicalEngines {
             when (teeth.getValue(tooth).status) {
                 ToothStatus.CARIES -> carious++
                 ToothStatus.MISSING_CARIES -> missingDueToCaries++
+                ToothStatus.MISSING_OTHER -> if (includeMissingOther) missingDueToCaries++
                 ToothStatus.RESTORED -> restored++
-                ToothStatus.HEALTHY, ToothStatus.MISSING_OTHER, ToothStatus.UNERUPTED,
+                ToothStatus.HEALTHY, ToothStatus.UNERUPTED,
                 ToothStatus.EXTRACTION_INDICATED, ToothStatus.SEALANT -> Unit
             }
         }
@@ -74,7 +82,9 @@ object ClinicalEngines {
             }
             merged[tooth] = existing.copy(status = status)
         }
-        return cariesIndexAssessment(merged, primary)
+        val ageYears = session.profile.age.trim().toIntOrNull()
+        val includeMissingOther = !primary && ageYears != null && ageYears >= 30
+        return cariesIndexAssessment(merged, primary, includeMissingOther)
     }
 
     fun cariesIndexSummary(session: EducationalSession, lang: String): String {
