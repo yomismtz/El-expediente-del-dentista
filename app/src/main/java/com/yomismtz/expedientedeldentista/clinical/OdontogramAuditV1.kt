@@ -38,14 +38,14 @@ fun auditOdontogram(session: EducationalSession): List<OdontogramAuditIssue> {
                 "The tooth status conflicts with retained ICDAS records; review before closing.")
         }
         if (record.status != ToothStatus.MISSING_CARIES && specialCodes.any { it in setOf(91, 93, 97) }) {
-            issues += OdontogramAuditIssue(tooth, "ICDAS_97_STATUS_MISMATCH",
-                "ICDAS 97 indica ausencia por caries; revisar el estado general del diente.",
-                "ICDAS 97 indicates missing due to caries; review whole-tooth status.")
+            issues += OdontogramAuditIssue(tooth, "ICDAS_CARIES_MISSING_STATUS_MISMATCH",
+                "ICDAS 91, 93 o 97 indica reemplazo/ausencia por caries; revisar el estado general del diente.",
+                "ICDAS 91, 93 or 97 indicates replacement/missing due to caries; review whole-tooth status.")
         }
         if (record.status != ToothStatus.MISSING_OTHER && specialCodes.any { it in setOf(90, 92, 98) }) {
-            issues += OdontogramAuditIssue(tooth, "ICDAS_98_STATUS_MISMATCH",
-                "ICDAS 98 indica ausencia por otra causa; revisar el estado general del diente.",
-                "ICDAS 98 indicates missing for another reason; review whole-tooth status.")
+            issues += OdontogramAuditIssue(tooth, "ICDAS_OTHER_MISSING_STATUS_MISMATCH",
+                "ICDAS 90, 92 o 98 indica reemplazo/ausencia por otra causa; revisar el estado general del diente.",
+                "ICDAS 90, 92 or 98 indicates replacement/missing for another reason; review whole-tooth status.")
         }
         if (record.status != ToothStatus.UNERUPTED && 99 in specialCodes) {
             issues += OdontogramAuditIssue(tooth, "ICDAS_99_STATUS_MISMATCH",
