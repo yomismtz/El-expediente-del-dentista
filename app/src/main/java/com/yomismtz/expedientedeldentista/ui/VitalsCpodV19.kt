@@ -803,7 +803,7 @@ private data class Quadruple<A,B,C,D>(val first:A,val second:B,val third:C,val f
 private fun cpodStatus19(status:ToothStatus,lang:String):String = when(status) {
     ToothStatus.HEALTHY -> tr(lang,"Sano / presente","Sound / present")
     ToothStatus.CARIES -> tr(lang,"Cariado","Decayed")
-    ToothStatus.RESTORED -> tr(lang,"Obturado","Filled")
+    ToothStatus.RESTORED -> tr(lang,"Restaurado por caries, sin caries actual","Filled due to caries, no current caries")
     ToothStatus.MISSING_CARIES -> tr(lang,"Ausente por caries","Missing due to caries")
     ToothStatus.MISSING_OTHER -> tr(lang,"Ausente por otra causa","Missing other cause")
     ToothStatus.EXTRACTION_INDICATED -> tr(lang,"Extracción indicada","Extraction indicated")
