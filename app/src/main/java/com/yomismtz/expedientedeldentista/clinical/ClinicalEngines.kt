@@ -63,8 +63,8 @@ object ClinicalEngines {
             val marks = surfaces.values
             val status = when {
                 existing.status in setOf(ToothStatus.MISSING_CARIES, ToothStatus.MISSING_OTHER, ToothStatus.UNERUPTED) -> existing.status
-                marks.any { it == SurfaceMark.CARIES } -> ToothStatus.CARIES
-                marks.any { it == SurfaceMark.RESTORATION } -> ToothStatus.RESTORED
+                marks.any { it == SurfaceMark.CARIES } || existing.status == ToothStatus.CARIES -> ToothStatus.CARIES
+                marks.any { it == SurfaceMark.RESTORATION } || existing.status == ToothStatus.RESTORED -> ToothStatus.RESTORED
                 marks.any { it == SurfaceMark.SEALANT } -> ToothStatus.SEALANT
                 else -> existing.status
             }
