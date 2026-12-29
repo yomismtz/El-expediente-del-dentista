@@ -202,9 +202,9 @@ data class EducationalSession(
     /** Original OHI-S index teeth whose sites were explicitly excluded as not evaluable. */
     val ihosExcludedSlots: Set<Int> = emptySet(),
     val periodontogram: Map<Int, PerioRecord> = emptyMap(),
+    val pulpal: PulpalAssessment = PulpalAssessment(),
     /** Per-tooth pulpal/periapical assessments. The legacy single assessment remains for backward compatibility. */
     val pulpalAssessments: Map<Int, PulpalAssessment> = emptyMap(),
-    val pulpal: PulpalAssessment = PulpalAssessment(),
     val clinicalEvents: List<ClinicalEvent> = emptyList(),
     val clinicalMeasurements: List<ClinicalMeasurement> = emptyList(),
     val informedConsents: List<InformedConsent> = emptyList(),
