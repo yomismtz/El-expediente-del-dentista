@@ -178,6 +178,7 @@ fun PeriodontogramScreen(
                     recorded.mapNotNull { record.probingDepths.getOrNull(it) }
                 }
                 val totalSites=measuredSites.size
+                val maxDepthText=measuredSites.maxOrNull()?.let { "$it mm" } ?: tr(lang,"pendiente","pending")
                 val bleedingSites=records.sumOf { it.bleedingSites.count { site -> site in 0..5 } }
                 val legacyBleedingTeeth=records.count { it.bleeding && it.bleedingSites.isEmpty() }
                 val plaqueSites=records.sumOf { it.plaqueSites.count { site -> site in 0..5 } }
@@ -189,7 +190,7 @@ fun PeriodontogramScreen(
                     "Sitios marcados: sangrado $bleedingSites; placa $plaqueSites; supuración $suppurationSites. Registros antiguos por diente: sangrado $legacyBleedingTeeth; placa $legacyPlaqueTeeth; supuración $legacySuppurationTeeth. No se calculan porcentajes porque no se guardan por separado todos los sitios evaluados sin hallazgo.",
                     "Marked sites: bleeding $bleedingSites; plaque $plaqueSites; suppuration $suppurationSites. Legacy tooth-level records: bleeding $legacyBleedingTeeth; plaque $legacyPlaqueTeeth; suppuration $legacySuppurationTeeth. Percentages are not calculated because all sites assessed with a negative finding are not stored separately."
                 )
-                Text(tr(lang,"Dientes registrados: ${records.size}. Sitios medidos: $totalSites. Profundidad máxima: ${measuredSites.maxOrNull() ?: 0} mm. Sitios ≥4 mm: ${measuredSites.count { it>=4 }}; ≥6 mm: ${measuredSites.count { it>=6 }}.","Recorded teeth: ${records.size}. Measured sites: $totalSites. Maximum depth: ${measuredSites.maxOrNull() ?: 0} mm. Sites ≥4 mm: ${measuredSites.count { it>=4 }}; ≥6 mm: ${measuredSites.count { it>=6 }}."),fontWeight=FontWeight.Bold)
+                Text(tr(lang,"Dientes registrados: ${records.size}. Sitios medidos: $totalSites. Profundidad máxima: $maxDepthText. Sitios ≥4 mm: ${measuredSites.count { it>=4 }}; ≥6 mm: ${measuredSites.count { it>=6 }}.","Recorded teeth: ${records.size}. Measured sites: $totalSites. Maximum depth: $maxDepthText. Sites ≥4 mm: ${measuredSites.count { it>=4 }}; ≥6 mm: ${measuredSites.count { it>=6 }}."),fontWeight=FontWeight.Bold)
                 Text(findings)
                 Text(tr(lang,"Resumen descriptivo; no asigna automáticamente diagnóstico, estadio ni grado periodontal.","Descriptive summary; it does not automatically assign periodontal diagnosis, stage or grade."),style=MaterialTheme.typography.bodySmall)
             }
