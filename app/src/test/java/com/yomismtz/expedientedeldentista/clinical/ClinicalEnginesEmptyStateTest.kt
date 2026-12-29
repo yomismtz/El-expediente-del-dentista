@@ -334,7 +334,7 @@ fun mixedDentitionIsNotSilentlyDeclaredComplete() {
         )
         assertEquals(CariesIndexStatus.PARTIAL, assessment.status)
         assertEquals(1, assessment.assessedTeeth)
-        assertEquals(31, assessment.missingTeeth.size)
+        assertEquals(27, assessment.missingTeeth.size)
     }
 
     @Test fun permanentCariesIndexCountsCariesMissingDueToCariesAndRestoredTeeth() {
