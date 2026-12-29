@@ -153,6 +153,8 @@ object ClinicalEngines {
                 else -> emptySet()
             }
             if (tooth !in allowed) return null
+            val indexStatus = session.teeth[indexTooth]?.status
+            if (tooth != indexTooth && indexStatus !in setOf(ToothStatus.MISSING_CARIES, ToothStatus.MISSING_OTHER, ToothStatus.UNERUPTED)) return null
             val status = session.teeth[tooth]?.status
             if (status in setOf(ToothStatus.MISSING_CARIES, ToothStatus.MISSING_OTHER, ToothStatus.UNERUPTED)) return null
             val debris = session.ihosDebris[tooth]
