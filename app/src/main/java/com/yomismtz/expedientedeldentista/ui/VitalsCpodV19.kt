@@ -852,6 +852,9 @@ fun CpodInteractiveV19Screen(lang:String,session:EducationalSession,onSessionCha
                 Text(tr(lang,"4 · Resultado ","4 · Result ")+(if(primary)"ceod" else "CPOD"),fontWeight=FontWeight.Black,style=MaterialTheme.typography.titleLarge)
                 Text(tr(lang,"Dientes evaluados: ${assessment.assessedTeeth}/${assessment.expectedTeeth} · pendientes: ${assessment.missingTeeth.size}","Teeth assessed: ${assessment.assessedTeeth}/${assessment.expectedTeeth} · pending: ${assessment.missingTeeth.size}"),fontWeight=FontWeight.SemiBold)
                 Text(if(primary)"c = ${result.carious}   e = ${result.missing}   o = ${result.filled}" else "C = ${result.carious}   P = ${result.missing}   O = ${result.filled}")
+                if (record?.status == ToothStatus.EXTRACTION_INDICATED) {
+                    Text(tr(lang,"Extracción indicada no es un código CPOD/ceod ni equivale a diente perdido. Clasifica la condición actual del diente; sólo cuenta como perdido cuando ya está ausente y corresponde al componente M/e.","Extraction indicated is not a DMFT/dmft code and does not mean the tooth is missing. Classify the current tooth condition; it counts as missing only when absent and eligible for the M/e component."),color=MaterialTheme.colorScheme.error,style=MaterialTheme.typography.bodySmall)
+                }
                 if (!primary) {
                     val missingRule = when {
                         ageYears == null -> tr(lang,"Edad no capturada: las ausencias por otra causa no se incluirán en P hasta registrar la edad.","Age not entered: missing teeth for other causes are not included in M until age is recorded.")
