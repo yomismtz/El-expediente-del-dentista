@@ -231,6 +231,7 @@ class ClinicalRecordStore(context: Context) {
         o.put("ihosExcludedSlots", JSONArray(s.ihosExcludedSlots.toList()))
         o.put("periodontogram", JSONObject().also { j -> s.periodontogram.forEach { (k,v) -> j.put(k.toString(), perioToJson(v)) } })
         o.put("pulpal", pulpalToJson(s.pulpal))
+        o.put("pulpalAssessments", JSONObject().also { j -> s.pulpalAssessments.forEach { (tooth, assessment) -> j.put(tooth.toString(), pulpalToJson(assessment)) } })
         o.put("clinicalEvents", JSONArray().also { a -> s.clinicalEvents.forEach { e -> a.put(JSONObject().put("timestamp",e.timestamp).put("type",e.type).put("detail",e.detail)) } })
         o.put("clinicalMeasurements", JSONArray().also { a -> s.clinicalMeasurements.forEach { m ->
             a.put(JSONObject().put("timestamp",m.timestamp).put("systolic",m.systolic).put("diastolic",m.diastolic).put("heartRate",m.heartRate).put("respiratoryRate",m.respiratoryRate).put("spo2",m.spo2).put("temperature",m.temperature).put("glucose",m.glucose).put("weightKg",m.weightKg).put("bmi",m.bmi).put("pain",m.pain))
@@ -269,6 +270,13 @@ class ClinicalRecordStore(context: Context) {
         val teeth=o.optJSONObject("teeth")?.let { j -> keys(j){k-> val v=j.getJSONObject(k); k.toInt() to ToothRecord(ToothStatus.valueOf(v.getString("status")),v.optInt("icdas"),v.optBoolean("icdasLegacyPending"),v.optString("diagnosisId").takeIf{it.isNotBlank()&&it!="null"},v.optString("treatmentId").takeIf{it.isNotBlank()&&it!="null"})}.toMap()}?: emptyMap()
         val oleary=o.optJSONObject("oleary")?.let { j -> keys(j){k-> k.toInt() to jsonStrings(j.getJSONArray(k)).map{Surface.valueOf(it)}.toSet()}.toMap()}?: emptyMap()
         val perio=o.optJSONObject("periodontogram")?.let { j -> keys(j){k->k.toInt() to perioFromJson(j.getJSONObject(k))}.toMap()}?: emptyMap()
+        val legacyPulpal = o.optJSONObject("pulpal")?.let(::pulpalFromJson) ?: PulpalAssessment()
+        val savedPulpalAssessments = o.optJSONObject("pulpalAssessments")?.let { j ->
+            keys(j) { key -> key.toInt() to pulpalFromJson(j.getJSONObject(key)) }.toMap()
+        } ?: emptyMap()
+        val pulpalAssessments = savedPulpalAssessments.ifEmpty {
+            if (legacyPulpal.tooth != 0) mapOf(legacyPulpal.tooth to legacyPulpal) else emptyMap()
+        }
         return EducationalSession(
             profile=o.optJSONObject("profile")?.let(::profileFromJson)?:PatientProfile(),
             history=o.optJSONObject("history")?.let(::historyFromJson)?:HistoryState(),
@@ -277,7 +285,7 @@ class ClinicalRecordStore(context: Context) {
             ihosDebris=jsonIntMap(o.optJSONObject("ihosDebris")), ihosCalculus=jsonIntMap(o.optJSONObject("ihosCalculus")),
             ihosSelectedTeeth=jsonIntMap(o.optJSONObject("ihosSelectedTeeth")),
             ihosExcludedSlots=jsonInts(o.optJSONArray("ihosExcludedSlots")).toSet(),
-            periodontogram=perio, pulpal=o.optJSONObject("pulpal")?.let(::pulpalFromJson)?:PulpalAssessment(),
+            periodontogram=perio, pulpal=legacyPulpal, pulpalAssessments=pulpalAssessments,
             clinicalEvents=o.optJSONArray("clinicalEvents")?.let { a -> (0 until a.length()).map { i -> val e=a.getJSONObject(i); ClinicalEvent(e.optLong("timestamp"),e.optString("type"),e.optString("detail")) } } ?: emptyList(),
             clinicalMeasurements=o.optJSONArray("clinicalMeasurements")?.let { a -> (0 until a.length()).map { i -> val m=a.getJSONObject(i); ClinicalMeasurement(m.optLong("timestamp"),m.optInt("systolic").takeIf{m.has("systolic")&&!m.isNull("systolic")},m.optInt("diastolic").takeIf{m.has("diastolic")&&!m.isNull("diastolic")},m.optInt("heartRate").takeIf{m.has("heartRate")&&!m.isNull("heartRate")},m.optInt("respiratoryRate").takeIf{m.has("respiratoryRate")&&!m.isNull("respiratoryRate")},m.optInt("spo2").takeIf{m.has("spo2")&&!m.isNull("spo2")},m.optDouble("temperature").takeIf{m.has("temperature")&&!m.isNull("temperature")},m.optInt("glucose").takeIf{m.has("glucose")&&!m.isNull("glucose")},m.optDouble("weightKg").takeIf{m.has("weightKg")&&!m.isNull("weightKg")},m.optDouble("bmi").takeIf{m.has("bmi")&&!m.isNull("bmi")},m.optInt("pain").takeIf{m.has("pain")&&!m.isNull("pain")}) } } ?: emptyList(),
             informedConsents=o.optJSONArray("informedConsents")?.let { a -> (0 until a.length()).map { i -> val c=a.getJSONObject(i); InformedConsent(c.optLong("timestamp"),c.optString("procedure"),c.optString("toothOrSite"),c.optString("diagnosis"),c.optString("benefits"),c.optString("risks"),c.optString("alternatives"),c.optBoolean("questionsAnswered"),c.optBoolean("understood"),c.optBoolean("accepted"),c.optBoolean("declined"),c.optString("notes"),c.optString("responsible")) } } ?: emptyList(),
