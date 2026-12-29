@@ -182,6 +182,12 @@ data class ClinicalEvent(
     val detail: String = ""
 )
 
+fun PulpalAssessment.hasAnyRecordedFinding(): Boolean =
+    spontaneousPain || nightPain || sweetsPain || deepCariesOrExposure ||
+        coldPositive || coldLingering || heatPositive || sensitivityNegative ||
+        previousRootCanal || previousPartialEndo || percussionPain || palpationPain ||
+        swelling || fistula || apicalRadiolucency || widenedPdl || apicalRadiopacity
+
 data class EducationalSession(
     val profile: PatientProfile = PatientProfile(),
     val history: HistoryState = HistoryState(),
