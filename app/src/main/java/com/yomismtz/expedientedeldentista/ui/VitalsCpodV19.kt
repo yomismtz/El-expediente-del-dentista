@@ -820,6 +820,7 @@ fun CpodInteractiveV19Screen(lang:String,session:EducationalSession,onSessionCha
     val record=session.teeth[selected]
     val currentRecord=record?:ToothRecord()
     val assessment=ClinicalEngines.cariesIndexAssessment(session,primary)
+    val ageYears=ClinicalEngines.ageYearsFromProfile(session.profile.age)
     val result=assessment.result
     val choices=listOf(ToothStatus.HEALTHY,ToothStatus.CARIES,ToothStatus.RESTORED,ToothStatus.MISSING_CARIES,ToothStatus.MISSING_OTHER,ToothStatus.UNERUPTED,ToothStatus.EXTRACTION_INDICATED,ToothStatus.SEALANT)
     fun setStatus(status:ToothStatus) {
@@ -851,6 +852,14 @@ fun CpodInteractiveV19Screen(lang:String,session:EducationalSession,onSessionCha
                 Text(tr(lang,"4 · Resultado ","4 · Result ")+(if(primary)"ceod" else "CPOD"),fontWeight=FontWeight.Black,style=MaterialTheme.typography.titleLarge)
                 Text(tr(lang,"Dientes evaluados: ${assessment.assessedTeeth}/${assessment.expectedTeeth} · pendientes: ${assessment.missingTeeth.size}","Teeth assessed: ${assessment.assessedTeeth}/${assessment.expectedTeeth} · pending: ${assessment.missingTeeth.size}"),fontWeight=FontWeight.SemiBold)
                 Text(if(primary)"c = ${result.carious}   e = ${result.missing}   o = ${result.filled}" else "C = ${result.carious}   P = ${result.missing}   O = ${result.filled}")
+                if (!primary) {
+                    val missingRule = when {
+                        ageYears == null -> tr(lang,"Edad no capturada: las ausencias por otra causa no se incluirán en P hasta registrar la edad.","Age not entered: missing teeth for other causes are not included in M until age is recorded.")
+                        ageYears < 30 -> tr(lang,"OMS: antes de los 30 años, P incluye ausencias por caries.","WHO: under age 30, M includes teeth missing due to caries.")
+                        else -> tr(lang,"OMS: desde los 30 años, P incluye ausencias por caries o por otra causa.","WHO: from age 30, M includes teeth missing due to caries or other causes.")
+                    }
+                    Text(missingRule,style=MaterialTheme.typography.bodySmall)
+                }
                 if(assessment.status==CariesIndexStatus.COMPLETE) {
                     Text("${if(primary)"ceod" else "CPOD"} = ${result.total}",fontWeight=FontWeight.Black,style=MaterialTheme.typography.headlineSmall)
                     Text(ClinicalEngines.cpodInterpretation(result.total,lang))
