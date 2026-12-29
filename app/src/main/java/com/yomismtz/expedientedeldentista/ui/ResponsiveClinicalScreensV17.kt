@@ -218,7 +218,7 @@ private val v17Sextants = listOf(
 private val v17Sites = listOf("MV","V","DV","ML/P","L/P","DL/P")
 private fun highestCodeV17(values: List<String>): String {
     val numeric = values.mapNotNull { it.toIntOrNull()?.takeIf { code -> code in 0..4 } }
-    return numeric.maxOrNull()?.toString() ?: if (values.any { it.trim().uppercase() == "X" }) "X" else ""
+    return numeric.maxOrNull()?.toString() ?: if (values.isNotEmpty() && values.all { it.trim().uppercase() == "X" }) "X" else ""
 }
 
 @Composable
