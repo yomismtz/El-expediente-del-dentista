@@ -527,7 +527,7 @@ object ClinicalEngines {
                 if (surface.specialCode == null) surface.cariesCode?.takeIf { it in 0..6 } else null
             }.maxOrNull()
         } else {
-            IcdasCoding.fromCombined(record.icdas).cariesCode
+            IcdasCoding.fromCombined(record.icdas)?.cariesCode
         }
 
         if (cariesCode != null && cariesCode >= 3) return "cavitated_caries"
