@@ -60,7 +60,7 @@ fun auditOdontogram(session: EducationalSession): List<OdontogramAuditIssue> {
         icdas.forEach { (surface, code) ->
             val valid = when {
                 code.specialCode != null -> IcdasCoding.isValidSpecial(code.specialCode) &&
-                    code.restorationCode == null && code.cariesCode == null
+                    !code.legacyPending && code.restorationCode == null && code.cariesCode == null
                 code.legacyPending -> code.restorationCode == null && code.cariesCode?.let(IcdasCoding::isValidCaries) == true
                 else -> code.restorationCode?.let(IcdasCoding::isValidRestoration) == true &&
                     code.cariesCode?.let(IcdasCoding::isValidCaries) == true
@@ -74,6 +74,11 @@ fun auditOdontogram(session: EducationalSession): List<OdontogramAuditIssue> {
         marks.forEach { (surface, mark) ->
             val code = icdas[surface] ?: return@forEach
             if (!code.isComplete || code.legacyPending) return@forEach
+            if (code.specialCode == 96 && mark != SurfaceMark.HEALTHY) {
+                issues += OdontogramAuditIssue(tooth, "ICDAS_96_WITH_SURFACE_MARK",
+                    "La superficie $surface está excluida en ICDAS 96, pero conserva un hallazgo convencional; revisar la evaluación.",
+                    "Surface $surface is excluded by ICDAS 96 but retains a conventional finding; review the assessment.")
+            }
             if (mark == SurfaceMark.CARIES && code.cariesCode == 0 && code.specialCode == null) {
                 issues += OdontogramAuditIssue(tooth, "CARIES_SURFACE_ICDAS_SOUND",
                     "La cara $surface está marcada con caries en el odontograma, pero ICDAS registra caries 0.",
