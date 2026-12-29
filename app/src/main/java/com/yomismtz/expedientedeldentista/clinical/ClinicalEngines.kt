@@ -109,23 +109,12 @@ object ClinicalEngines {
         }
     }
 
-    fun cpodInterpretation(value: Int, lang: String): String {
-        val es = when (value) {
-            0 -> "Libre de caries registrada en el índice"
-            in 1..2 -> "Baja experiencia de caries"
-            in 3..4 -> "Experiencia moderada de caries"
-            in 5..6 -> "Alta experiencia de caries"
-            else -> "Muy alta experiencia de caries"
+    fun cpodInterpretation(value: Int, lang: String): String =
+        if (lang == "en") {
+            "DMFT/dmft is a cumulative tooth count, not an individual severity diagnosis. For epidemiological severity, calculate the population mean and interpret it with the age group and survey protocol."
+        } else {
+            "El CPOD/ceod es un conteo acumulado de dientes, no un diagnóstico individual de gravedad. Para clasificar severidad epidemiológica, calcula la media poblacional e interprétala según el grupo de edad y el protocolo de encuesta."
         }
-        val en = when (value) {
-            0 -> "No caries experience recorded in the index"
-            in 1..2 -> "Low caries experience"
-            in 3..4 -> "Moderate caries experience"
-            in 5..6 -> "High caries experience"
-            else -> "Very high caries experience"
-        }
-        return if (lang == "en") en else es
-    }
 
     fun olearyEligibleTeeth(session: EducationalSession, toothDomain: Set<Int>? = null): Set<Int> =
         session.presentTeeth.filter { tooth ->
