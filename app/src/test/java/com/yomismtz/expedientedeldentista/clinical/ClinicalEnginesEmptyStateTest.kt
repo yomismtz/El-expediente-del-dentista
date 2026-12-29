@@ -133,6 +133,23 @@ class ClinicalEnginesEmptyStateTest {
         assertEquals(0.0, requireNotNull(ClinicalEngines.ihosOrNull(s)), 0.001)
     }
 
+    @Test fun periodontalSummaryCountsExplicitZeroDepthAsMeasuredAndReportsSiteFindings() {
+        val session = EducationalSession(
+            periodontogram = mapOf(
+                16 to PerioRecord(
+                    probingDepths = List(6) { 0 },
+                    probingDepthRecordedSites = setOf(0, 1, 2),
+                    bleedingSites = setOf(1),
+                    suppurationSites = setOf(2)
+                )
+            )
+        )
+        val summary = ClinicalEngines.periodontalSummary(session, "es")
+        assertTrue(summary.contains("0 mm"))
+        assertTrue(summary.contains("1."))
+        assertTrue(summary.contains("supuración marcada: 1"))
+    }
+
     @Test fun periodontalZeroIsOnlyClinicalWhenExplicitlyRecorded() {
         val pending = PerioRecord()
         val explicitZero = PerioRecord(
