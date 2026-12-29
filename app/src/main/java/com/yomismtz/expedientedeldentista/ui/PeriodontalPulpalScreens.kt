@@ -171,11 +171,13 @@ fun PeriodontogramScreen(
         item {
             SectionCard(tr(lang,"4 · Periodontograma total · resumen global","4 · Full-mouth periodontal chart · global summary")) {
                 val records=session.periodontogram.values
-                val measuredSites=records.sumOf { record ->
-                    record.probingDepthRecordedSites.ifEmpty {
+                val measuredSites=records.flatMap { record ->
+                    val recorded = record.probingDepthRecordedSites.ifEmpty {
                         record.probingDepths.mapIndexedNotNull { index, value -> if(value != 0) index else null }.toSet()
-                    }.size
+                    }
+                    recorded.mapNotNull { record.probingDepths.getOrNull(it) }
                 }
+                val totalSites=measuredSites.size
                 val bleedingSites=records.sumOf { if(it.bleedingSites.isNotEmpty()) it.bleedingSites.size else if(it.bleeding) 1 else 0 }
                 val plaqueSites=records.sumOf { if(it.plaqueSites.isNotEmpty()) it.plaqueSites.size else if(it.plaque) 1 else 0 }
                 val suppurationSites=records.sumOf { if(it.suppurationSites.isNotEmpty()) it.suppurationSites.size else if(it.suppuration) 1 else 0 }
