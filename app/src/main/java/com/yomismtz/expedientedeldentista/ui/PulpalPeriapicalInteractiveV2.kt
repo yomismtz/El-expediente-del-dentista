@@ -66,9 +66,12 @@ fun PulpalPeriapicalInteractiveV2Screen(
 
     fun update(updated: PulpalAssessment) {
         val normalized = updated.copy(tooth = selectedTooth)
+        val existingAssessments = session.pulpalAssessments.ifEmpty {
+            if (session.pulpal.hasAnyRecordedFinding()) mapOf(session.pulpal.tooth to session.pulpal) else emptyMap()
+        }
         onSessionChanged(session.copy(
             pulpal = normalized,
-            pulpalAssessments = session.pulpalAssessments + (selectedTooth to normalized)
+            pulpalAssessments = existingAssessments + (selectedTooth to normalized)
         ))
     }
 
