@@ -9,11 +9,15 @@ data class CariesIndexAssessment(val status: CariesIndexStatus, val result: Inde
 object ClinicalEngines {
     fun isPrimaryTooth(tooth: Int): Boolean = tooth in ClinicalContent.primaryTeeth
 
+    private fun cariesIndexDomain(primary: Boolean): List<Int> =
+        if (primary) ClinicalContent.primaryTeeth
+        else ClinicalContent.permanentTeeth.filterNot { it in setOf(18, 28, 38, 48) }
+
     fun cpod(session: EducationalSession, primary: Boolean): IndexResult =
         cariesIndexAssessment(session, primary).result
 
     fun cpod(teeth: Map<Int, ToothRecord>, primary: Boolean): IndexResult {
-        val domain = if (primary) ClinicalContent.primaryTeeth else ClinicalContent.permanentTeeth
+        val domain = cariesIndexDomain(primary)
         var c = 0
         var p = 0
         var o = 0
