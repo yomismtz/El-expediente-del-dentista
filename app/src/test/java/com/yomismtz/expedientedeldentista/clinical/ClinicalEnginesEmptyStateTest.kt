@@ -373,6 +373,21 @@ fun mixedDentitionIsNotSilentlyDeclaredComplete() {
         assertEquals(1, assessment.result.carious)
     }
 
+    @Test fun whoDmftIncludesMissingOtherOnlyFromAgeThirty() {
+        val teeth = mapOf(16 to ToothRecord(status = ToothStatus.MISSING_OTHER))
+        val underThirty = EducationalSession(
+            profile = PatientProfile(age = "29"),
+            teeth = teeth
+        )
+        val ageThirty = EducationalSession(
+            profile = PatientProfile(age = "30"),
+            teeth = teeth
+        )
+        assertEquals(0, ClinicalEngines.cariesIndexAssessment(underThirty, primary = false).result.missing)
+        assertEquals(1, ClinicalEngines.cariesIndexAssessment(ageThirty, primary = false).result.missing)
+        assertEquals(0, ClinicalEngines.cariesIndexAssessment(ageThirty, primary = true).result.missing)
+    }
+
     @Test fun thirdMolarsAreIncludedInWhoPermanentCariesIndex() {
         val teeth = mapOf(
             18 to ToothRecord(status = ToothStatus.CARIES),
