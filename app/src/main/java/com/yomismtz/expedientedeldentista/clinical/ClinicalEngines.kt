@@ -194,7 +194,7 @@ object ClinicalEngines {
 
     /** WHO CPI pocket-depth codes are not recorded for subjects younger than 15 years. */
     fun isIpcPocketCodeAllowed(ageYears: Int?, code: String): Boolean =
-        !(ageYears != null && ageYears < 15 && code in setOf("3", "4"))
+        code !in setOf("3", "4") || (ageYears != null && ageYears >= 15)
 
     /** A sextant is pending until all teeth have been assessed; it is X only when fewer than two teeth remain evaluable. */
     fun ipcSextantHighest(toothResults: List<String>): String {
