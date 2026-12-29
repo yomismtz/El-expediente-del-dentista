@@ -86,6 +86,20 @@ class ClinicalEnginesEmptyStateTest {
         assertTrue(result.apicalEs.contains("no concluida"))
     }
 
+    @Test fun pulpalAssessmentsAreIndependentPerTooth() {
+        val session = EducationalSession(
+            pulpalAssessments = mapOf(
+                16 to PulpalAssessment(tooth = 16, sensitivityNegative = true, apicalRadiolucency = true),
+                17 to PulpalAssessment(tooth = 17, coldPositive = true, sweetsPain = true)
+            )
+        )
+        assertEquals("necrosis", ClinicalEngines.derivedTreatmentPlanId(session, 16))
+        assertEquals("reversible_pulpitis", ClinicalEngines.derivedTreatmentPlanId(session, 17))
+        val summary = ClinicalEngines.pulpalSummary(session, "es")
+        assertTrue(summary.contains("OD 16"))
+        assertTrue(summary.contains("OD 17"))
+    }
+
     @Test fun previouslyTreatedToothDoesNotReceiveNewPrimaryEndodonticPlan() {
         val session = EducationalSession(
             pulpal = PulpalAssessment(tooth = 16, previousRootCanal = true),
