@@ -872,8 +872,8 @@ fun CpodInteractiveV19Screen(lang:String,session:EducationalSession,onSessionCha
             }
         }
         NoticeCard(tr(lang,
-            "La unidad es el diente. Según la OMS (5.ª ed.), el CPOD permanente contempla 32 dientes, incluidos terceros molares; el ceod incluye 20 temporales. En dentición permanente, la OMS incluye ausencias por caries antes de los 30 años y ausencias por cualquier causa desde los 30. Caries activa tiene prioridad sobre restauración. ICDAS se registra por superficie y no se convierte automáticamente en CPOD/ceod: confirma la clasificación del diente en este módulo.",
-            "The unit is the tooth. Under WHO (5th ed.), permanent DMFT includes 32 teeth, including third molars; dmft includes 20 primary teeth. For permanent teeth, WHO counts caries-related missing teeth under age 30 and missing teeth from any cause from age 30. Active caries takes priority over restorations. ICDAS is surface-based and is not automatically converted to DMFT/dmft: confirm the tooth classification in this module."
+            "La unidad es el diente. Según la OMS (5.ª ed.), el CPOD permanente contempla 32 dientes, incluidos terceros molares; el ceod incluye 20 temporales. En dentición permanente, la OMS incluye ausencias por caries antes de los 30 años y ausencias por cualquier causa desde los 30. O sólo incluye restauraciones debidas a caries y sin caries actual; caries activa tiene prioridad. ICDAS se registra por superficie y no se convierte automáticamente en CPOD/ceod: confirma la clasificación del diente en este módulo.",
+            "The unit is the tooth. Under WHO (5th ed.), permanent DMFT includes 32 teeth, including third molars; dmft includes 20 primary teeth. For permanent teeth, WHO counts caries-related missing teeth under age 30 and missing teeth from any cause from age 30. F includes only restorations due to caries with no current caries; active caries takes priority. ICDAS is surface-based and is not automatically converted to DMFT/dmft: confirm the tooth classification in this module."
         ))
     }
 }
