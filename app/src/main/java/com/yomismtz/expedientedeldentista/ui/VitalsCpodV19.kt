@@ -819,13 +819,19 @@ fun CpodInteractiveV19Screen(lang:String,session:EducationalSession,onSessionCha
     if(selected !in shown) selected=shown.first()
     val record=session.teeth[selected]
     val currentRecord=record?:ToothRecord()
-    val assessment=ClinicalEngines.cariesIndexAssessment(session.teeth,primary)
+    val assessment=ClinicalEngines.cariesIndexAssessment(session,primary)
     val result=assessment.result
     val choices=listOf(ToothStatus.HEALTHY,ToothStatus.CARIES,ToothStatus.RESTORED,ToothStatus.MISSING_CARIES,ToothStatus.MISSING_OTHER,ToothStatus.UNERUPTED,ToothStatus.EXTRACTION_INDICATED,ToothStatus.SEALANT)
     fun setStatus(status:ToothStatus) {
         val present=session.presentTeeth.toMutableSet()
-        if(status==ToothStatus.MISSING_CARIES||status==ToothStatus.MISSING_OTHER||status==ToothStatus.UNERUPTED)present.remove(selected) else present.add(selected)
-        onSessionChanged(session.copy(teeth=session.teeth+(selected to currentRecord.copy(status=status)),presentTeeth=present))
+        val unavailable = status in setOf(ToothStatus.MISSING_CARIES,ToothStatus.MISSING_OTHER,ToothStatus.UNERUPTED)
+        if(unavailable) present.remove(selected) else present.add(selected)
+        val surfaces = if(unavailable) session.odontogramSurfaces - selected else session.odontogramSurfaces
+        onSessionChanged(session.copy(
+            teeth=session.teeth+(selected to currentRecord.copy(status=status)),
+            presentTeeth=present,
+            odontogramSurfaces=surfaces
+        ))
     }
 
     ResponsiveScreenV17(tr(lang,"CPOD / ceod interactivo","Interactive DMFT / dmft"),tr(lang,"Toca cada diente, clasifícalo y observa el cálculo automático.","Tap each tooth, classify it and view the automatic calculation."),onBack) { profile ->
