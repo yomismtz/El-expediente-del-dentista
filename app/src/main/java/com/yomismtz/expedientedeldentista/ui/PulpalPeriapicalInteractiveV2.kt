@@ -76,6 +76,7 @@ fun PulpalPeriapicalInteractiveV2Screen(
         if (assessment.sensitivityNegative) add("confirmar la ausencia de respuesta comparando con dientes control y considerar otra prueba de sensibilidad cuando esté indicada")
         if (!assessment.percussionPain && !assessment.palpationPain) add("percusión y palpación apical documentadas")
         if (!assessment.apicalRadiolucency && !assessment.widenedPdl && !assessment.apicalRadiopacity) add("valoración radiográfica cuando esté indicada")
+        if (assessment.fistula) add("trazado del tracto sinuoso y confirmación de origen endodóntico frente a periodontal")
         if (!assessment.deepCariesOrExposure && !assessment.previousRootCanal && !assessment.previousPartialEndo) add("correlación con profundidad de lesión/restauración y antecedentes endodónticos")
     }
     val missingTestsEn = buildList {
@@ -83,6 +84,7 @@ fun PulpalPeriapicalInteractiveV2Screen(
         if (assessment.sensitivityNegative) add("confirm the absent response against control teeth and consider another sensibility test when indicated")
         if (!assessment.percussionPain && !assessment.palpationPain) add("documented percussion and apical palpation")
         if (!assessment.apicalRadiolucency && !assessment.widenedPdl && !assessment.apicalRadiopacity) add("radiographic assessment when indicated")
+        if (assessment.fistula) add("sinus-tract tracing and confirmation of endodontic versus periodontal origin")
         if (!assessment.deepCariesOrExposure && !assessment.previousRootCanal && !assessment.previousPartialEndo) add("correlation with lesion/restoration depth and endodontic history")
     }
 
