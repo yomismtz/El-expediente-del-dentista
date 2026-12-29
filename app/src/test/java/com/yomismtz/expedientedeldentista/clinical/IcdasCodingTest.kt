@@ -137,7 +137,7 @@ class IcdasCodingTest {
         val session = EducationalSession(
             icdasSurfaceRecords = mapOf(16 to mapOf(Surface.OCCLUSAL to IcdasSurfaceRecord(specialCode = 97)))
         )
-        assertTrue(auditOdontogram(session).any { it.code == "ICDAS_97_STATUS_MISMATCH" })
+        assertTrue(auditOdontogram(session).any { it.code == "ICDAS_CARIES_MISSING_STATUS_MISMATCH" })
     }
 
     @Test fun missingToothWithMatchingIcdas97IsConsistent() {
