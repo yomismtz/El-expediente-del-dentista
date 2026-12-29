@@ -9,10 +9,10 @@ enum class PaletteStyle { WOOD, CLINICAL_GREEN, DENTAL_BLUE, WINE, SAGE, MONO }
 
 /** Paletas nuevas de la interfaz YSM. */
 enum class BirdPaletteStyle {
-    AGAPORNI, TUCAN, NINFA, BUHO, CUERVO, GUACAMAYA,
-    PAVO_REAL, COLIBRI, QUETZAL, GALLO, PERRO, GATO,
-    CONEJO, ELEFANTE, DELFIN, MURCIELAGO_NOCHE, PANDA_MONO,
-    SERPIENTE, IGUANA, RANA_VERDE, AJOLOTE, ABEJA_CONTRASTE, FAISAN, ZANCUDO
+    AGAPORNI, AVESTRUZ, BUHO_REAL, BUITRE, CARDENAL, CISNE, COLIBRI, COLORIN,
+    CONDOR, CUERVO, FAISAN, FLAMENCO, GALLO, GUACAMAYA_ROJA, GUACAMAYO_AZUL,
+    LORO_CABEZA_AMARILLA, NINFA, PAJARO_CARPINTERO, PALOMA, PATO_ANADE,
+    PAVO_REAL, PELICANO, QUETZAL, TANGARA, TUCAN
 }
 
 enum class CardShapeStyle { SOFT, ROUNDED, SQUARE }
@@ -20,6 +20,11 @@ enum class CardShapeStyle { SOFT, ROUNDED, SQUARE }
 enum class FontStyle { MODERN, ROUNDED, ACADEMIC, ACCESSIBLE, CLASSIC, HANDWRITTEN, COMPACT }
 
 enum class ColorVisionMode { STANDARD, RED_GREEN, BLUE_YELLOW, MONOCHROME }
+
+/** Minimum physical hit area for interactive controls. 48dp is the Android accessibility baseline. */
+enum class TouchTargetStyle {
+    STANDARD_48, COMFORT_56, LARGE_64, EXTRA_LARGE_72
+}
 
 enum class TextSizeStyle(val multiplier: Float) {
     SMALL(0.90f),
@@ -37,6 +42,7 @@ data class AppPreferences(
     val textSizeStyle: TextSizeStyle = TextSizeStyle.NORMAL,
     val cardShapeStyle: CardShapeStyle = CardShapeStyle.ROUNDED,
     val colorVisionMode: ColorVisionMode = ColorVisionMode.STANDARD,
+    val touchTargetStyle: TouchTargetStyle = TouchTargetStyle.COMFORT_56,
     val languageTag: String = "es"
 )
 
@@ -52,13 +58,16 @@ class SettingsStore(context: Context) {
         textSizeStyle = enumValueOrDefault(prefs.getString(KEY_TEXT_SIZE, null), TextSizeStyle.NORMAL),
         cardShapeStyle = enumValueOrDefault(prefs.getString(KEY_CARD_SHAPE, null), CardShapeStyle.ROUNDED),
         colorVisionMode = enumValueOrDefault(prefs.getString(KEY_COLOR_VISION, null), ColorVisionMode.STANDARD),
+        touchTargetStyle = enumValueOrDefault(prefs.getString(KEY_TOUCH_TARGET, null), TouchTargetStyle.COMFORT_56),
         languageTag = prefs.getString(KEY_LANGUAGE, "es") ?: "es"
     )
 
     private fun loadBirdPalette(): BirdPaletteStyle {
         val stored = prefs.getString(KEY_BIRD_PALETTE, null)
-        // Las antiguas variantes de perro se conservan como la nueva paleta unificada.
-        if (stored == "PUG" || stored == "POMERANIA") return BirdPaletteStyle.PERRO
+        // Las preferencias de mascotas anteriores se migran a la paleta de ave predeterminada.
+        if (stored == "PUG" || stored == "POMERANIA") {
+            return BirdPaletteStyle.AGAPORNI
+        }
         return stored?.let { runCatching { BirdPaletteStyle.valueOf(it) }.getOrNull() } ?: BirdPaletteStyle.AGAPORNI
     }
 
@@ -72,6 +81,7 @@ class SettingsStore(context: Context) {
             .putString(KEY_TEXT_SIZE, value.textSizeStyle.name)
             .putString(KEY_CARD_SHAPE, value.cardShapeStyle.name)
             .putString(KEY_COLOR_VISION, value.colorVisionMode.name)
+            .putString(KEY_TOUCH_TARGET, value.touchTargetStyle.name)
             .putString(KEY_LANGUAGE, value.languageTag)
             .apply()
     }
@@ -89,6 +99,7 @@ class SettingsStore(context: Context) {
         const val KEY_TEXT_SIZE = "text_size_style"
         const val KEY_CARD_SHAPE = "card_shape_style"
         const val KEY_COLOR_VISION = "color_vision_mode"
+        const val KEY_TOUCH_TARGET = "touch_target_style"
         const val KEY_LANGUAGE = "language_tag"
     }
 }

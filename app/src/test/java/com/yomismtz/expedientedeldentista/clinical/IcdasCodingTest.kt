@@ -90,6 +90,13 @@ class IcdasCodingTest {
         assertTrue(IcdasSurfaceRecord(restorationCode = 0, cariesCode = 0).isComplete)
     }
 
+    @Test fun implantAndPonticSpecialCodesMapToMissingToothEtiology() {
+        assertEquals(ToothStatus.MISSING_OTHER, IcdasCoding.toothStatusForSpecial(90, ToothStatus.HEALTHY))
+        assertEquals(ToothStatus.MISSING_CARIES, IcdasCoding.toothStatusForSpecial(91, ToothStatus.HEALTHY))
+        assertEquals(ToothStatus.MISSING_OTHER, IcdasCoding.toothStatusForSpecial(92, ToothStatus.HEALTHY))
+        assertEquals(ToothStatus.MISSING_CARIES, IcdasCoding.toothStatusForSpecial(93, ToothStatus.HEALTHY))
+    }
+
     @Test fun specialCode99MapsToUnerupted() {
         assertEquals(ToothStatus.UNERUPTED, IcdasCoding.toothStatusForSpecial(99, ToothStatus.HEALTHY))
         assertEquals(ToothStatus.MISSING_CARIES, IcdasCoding.toothStatusForSpecial(97, ToothStatus.HEALTHY))
@@ -123,6 +130,21 @@ class IcdasCodingTest {
             icdasSurfaceRecords = mapOf(18 to mapOf(Surface.OCCLUSAL to IcdasSurfaceRecord(specialCode = 99)))
         )
         assertTrue(auditOdontogram(session).none { it.code == "TOOTH_STATUS_WITH_ICDAS" || it.code == "ICDAS_99_STATUS_MISMATCH" })
+    }
+
+    @Test fun implantAndPonticCodesAreCheckedAgainstWholeToothStatus() {
+        val session = EducationalSession(
+            teeth = mapOf(16 to ToothRecord(status = ToothStatus.HEALTHY)),
+            icdasSurfaceRecords = mapOf(16 to mapOf(Surface.OCCLUSAL to IcdasSurfaceRecord(specialCode = 91)))
+        )
+        assertTrue(auditOdontogram(session).any { it.code == "ICDAS_CARIES_MISSING_STATUS_MISMATCH" })
+    }
+
+    @Test fun auditIncludesIcdasRecordsWithoutSeparateToothRecord() {
+        val session = EducationalSession(
+            icdasSurfaceRecords = mapOf(16 to mapOf(Surface.OCCLUSAL to IcdasSurfaceRecord(specialCode = 97)))
+        )
+        assertTrue(auditOdontogram(session).any { it.code == "ICDAS_CARIES_MISSING_STATUS_MISMATCH" })
     }
 
     @Test fun missingToothWithMatchingIcdas97IsConsistent() {

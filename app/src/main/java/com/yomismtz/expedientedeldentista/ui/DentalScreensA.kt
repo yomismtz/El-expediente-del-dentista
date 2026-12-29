@@ -105,10 +105,21 @@ fun OdontogramScreen(lang: String, session: EducationalSession, onSessionChanged
     }
 
     fun setWholeStatus(status: ToothStatus) {
+        val unavailable = status == ToothStatus.MISSING_CARIES ||
+            status == ToothStatus.MISSING_OTHER || status == ToothStatus.UNERUPTED
         val teeth = session.teeth + (selectedTooth to record.copy(status = status))
         val present = session.presentTeeth.toMutableSet()
-        if (status == ToothStatus.MISSING_CARIES || status == ToothStatus.MISSING_OTHER) present.remove(selectedTooth) else present.add(selectedTooth)
-        onSessionChanged(session.copy(teeth = teeth, presentTeeth = present))
+        if (unavailable) present.remove(selectedTooth) else present.add(selectedTooth)
+        val surfaces = if (unavailable) {
+            session.odontogramSurfaces - selectedTooth
+        } else {
+            session.odontogramSurfaces
+        }
+        onSessionChanged(session.copy(
+            teeth = teeth,
+            presentTeeth = present,
+            odontogramSurfaces = surfaces
+        ))
     }
 
     LazyColumn(Modifier.fillMaxSize().padding(18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -323,6 +334,7 @@ fun IcdasScreen(lang: String, session: EducationalSession, onSessionChanged: (Ed
         item { SectionCard(tr(lang,"6 · Acciones","6 · Actions")) { Column(verticalArrangement=Arrangement.spacedBy(8.dp)) {
             OutlinedButton(onClick={setAll()},enabled=surfaceComplete,modifier=Modifier.fillMaxWidth()){Text(tr(lang,"Aplicar ${"%02d".format(currentCode)} a todas las superficies","Apply ${"%02d".format(currentCode)} to all surfaces"))}
             OutlinedButton(onClick={clearIcdas()},modifier=Modifier.fillMaxWidth()){Text(tr(lang,"Limpiar códigos ICDAS del diente","Clear ICDAS codes from tooth"))}
+            Text(tr(lang,"Limpiar ICDAS no borra el estado general del diente ni las marcas del odontograma; revísalos por separado.","Clearing ICDAS does not clear the whole-tooth status or odontogram marks; review them separately."),style=MaterialTheme.typography.bodySmall)
             Text(tr(lang,"Usa «aplicar a todas» sólo cuando todas las superficies examinadas cumplen el mismo criterio.",
                 "Use “apply to all” only when every examined surface meets the same criterion."),style=MaterialTheme.typography.bodySmall)
         } } }
@@ -348,8 +360,8 @@ fun IcdasScreen(lang: String, session: EducationalSession, onSessionChanged: (Ed
 
 @Composable
 fun CpodScreen(lang: String, session: EducationalSession, onBack: () -> Unit) {
-    val permanent=ClinicalEngines.cpod(session.teeth,false)
-    val primary=ClinicalEngines.cpod(session.teeth,true)
+    val permanent=ClinicalEngines.cpod(session,false)
+    val primary=ClinicalEngines.cpod(session,true)
     LazyColumn(Modifier.fillMaxSize().padding(18.dp),verticalArrangement=Arrangement.spacedBy(12.dp)) {
         item { ScreenHeader(tr(lang,"CPOD / ceod","DMFT / dmft"),onBack,tr(lang,"La unidad es el diente completo, no la superficie.","The unit is the whole tooth, not the surface.")) }
         item { SectionCard(tr(lang,"Dentición permanente · CPOD","Permanent dentition · DMFT")) {

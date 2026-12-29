@@ -19,6 +19,7 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -29,6 +30,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import com.yomismtz.expedientedeldentista.clinical.ClinicalEngines
 import com.yomismtz.expedientedeldentista.clinical.EducationalSession
 import com.yomismtz.expedientedeldentista.clinical.Surface as ToothSurface
 import com.yomismtz.expedientedeldentista.clinical.SurfaceMark
@@ -214,7 +216,10 @@ private val v17Sextants = listOf(
     V17Sextant(6, "44–48", listOf(44,45,46,47,48))
 )
 private val v17Sites = listOf("MV","V","DV","ML/P","L/P","DL/P")
-private fun highestCodeV17(values: List<String>): String = values.mapNotNull { it.toIntOrNull() }.maxOrNull()?.toString() ?: "X"
+private fun highestCodeV17(values: List<String>): String {
+    val numeric = values.mapNotNull { it.toIntOrNull()?.takeIf { code -> code in 0..4 } }
+    return numeric.maxOrNull()?.toString() ?: if (values.isNotEmpty() && values.all { it.trim().uppercase() == "X" }) "X" else ""
+}
 
 @Composable
 fun IpcResponsiveV17Screen(
@@ -227,23 +232,30 @@ fun IpcResponsiveV17Screen(
     var selectedTooth by remember { mutableStateOf(v17Sextants.first().teeth.first()) }
     var selectedSite by remember { mutableStateOf(0) }
     var siteCodes by rememberRecordState("ipc.v17.siteCodes", emptyMap<Int, List<String>>())
+    val ageYears = ClinicalEngines.ageYearsFromProfile(session.profile.age)
 
-    fun toothCodes(tooth: Int) = siteCodes[tooth] ?: List(6) { "0" }
+    fun toothCodes(tooth: Int) = siteCodes[tooth] ?: List(6) { "" }
     fun toothResult(tooth: Int) = highestCodeV17(toothCodes(tooth))
-    fun sextantResult(s: V17Sextant): String {
-        val results = s.teeth.map { toothResult(it) }
-        return if (results.count { it != "X" } < 2) "X" else highestCodeV17(results)
-    }
+    fun sextantResult(s: V17Sextant): String =
+        ClinicalEngines.ipcSextantHighest(s.teeth.map { toothResult(it) })
     fun updateSite(code: String) {
         val list = toothCodes(selectedTooth).toMutableList()
         list[selectedSite] = code
         val updated = siteCodes + (selectedTooth to list)
         siteCodes = updated
         val summary = v17Sextants.map { s ->
-            val results = s.teeth.map { highestCodeV17(updated[it] ?: List(6) { "0" }) }
-            if (results.count { it != "X" } < 2) "X" else highestCodeV17(results)
+            ClinicalEngines.ipcSextantHighest(s.teeth.map { highestCodeV17(updated[it] ?: List(6) { "" }) })
         }
         onSessionChanged(session.copy(ipcCodes = summary))
+    }
+
+    LaunchedEffect(siteCodes, session.ipcCodes) {
+        if (siteCodes.isNotEmpty()) {
+            val restoredSummary = v17Sextants.map { s ->
+                ClinicalEngines.ipcSextantHighest(s.teeth.map { highestCodeV17(siteCodes[it] ?: List(6) { "" }) })
+            }
+            if (restoredSummary != session.ipcCodes) onSessionChanged(session.copy(ipcCodes = restoredSummary))
+        }
     }
 
     ResponsiveScreenV17(
@@ -311,6 +323,7 @@ fun IpcResponsiveV17Screen(
                 FilterChip(
                     selected = toothCodes(selectedTooth)[selectedSite] == code,
                     onClick = { updateSite(code) },
+                    enabled = ClinicalEngines.isIpcPocketCodeAllowed(ageYears, code),
                     label = { Text(code) },
                     modifier = Modifier.fillMaxWidth()
                 )
@@ -318,14 +331,20 @@ fun IpcResponsiveV17Screen(
         }
 
         ResponsiveSectionV17(tr(lang, "Resultado automático", "Automatic result")) {
-            Text(v17Sextants.joinToString(" · ") { "S${it.number}=${sextantResult(it)}" }, fontWeight = FontWeight.Black)
+            Text(v17Sextants.joinToString(" · ") { "S${it.number}=${sextantResult(it).ifBlank { tr(lang,"pendiente","pending") }}" }, fontWeight = FontWeight.Black)
             Text(tr(lang,
                 "0 sin hallazgo · 1 sangrado · 2 cálculo/factor retentivo · 3 bolsa 4–5 mm · 4 bolsa ≥6 mm · X no evaluable.",
                 "0 no finding · 1 bleeding · 2 calculus/retentive factor · 3 pocket 4–5 mm · 4 pocket ≥6 mm · X not evaluable."))
         }
+        if (ageYears == null) {
+            Text(tr(lang,"Registra la edad del paciente para habilitar la evaluación de bolsas periodontales (códigos 3/4).","Enter the patient's age to enable periodontal pocket assessment (codes 3/4)."),color=MaterialTheme.colorScheme.error,fontWeight=FontWeight.SemiBold)
+        }
+        if (ageYears != null && ageYears < 15 && siteCodes.values.flatten().any { it == "3" || it == "4" }) {
+            Text(tr(lang,"Hay códigos 3/4 guardados previamente para un paciente menor de 15 años. Se conservaron, pero deben revisarse según el protocolo; no se borraron automáticamente.","Previously saved codes 3/4 exist for a patient younger than 15. They were preserved, but must be reviewed against the protocol; they were not deleted automatically."),color=MaterialTheme.colorScheme.error,fontWeight=FontWeight.SemiBold)
+        }
         NoticeCard(tr(lang,
-            "Qué escribir: IPC: S1=__ · S2=__ · S3=__ · S4=__ · S5=__ · S6=__. Añade los hallazgos periodontales relevantes.",
-            "What to write: CPI: S1=__ · S2=__ · S3=__ · S4=__ · S5=__ · S6=__. Add relevant periodontal findings."))
+            "Adaptación didáctica del IPC clásico por sextantes, con seis sitios por diente y códigos 0–4/X. No equivale a la CPI modificada de la OMS (5.ª ed.), que registra sangrado y bolsas por separado y examina todos los dientes presentes. La OMS no registra profundidad de bolsas en menores de 15 años; aquí los códigos clásicos 3–4 requieren edad registrada y edad de 15 años o más. No usar esta pantalla como sustituto de un protocolo epidemiológico.",
+            "Educational adaptation of the classical sextant CPI, with six sites per tooth and codes 0–4/X. It is not equivalent to the WHO (5th ed.) modified CPI, which records bleeding and pockets separately and examines all teeth present. WHO does not record pocket depth in patients younger than 15; here classical codes 3–4 require a recorded age of 15 or older. Do not use this screen as a substitute for an epidemiological protocol."))
     }
 }
 
@@ -350,8 +369,22 @@ fun IhosResponsiveV17Screen(
     onBack: () -> Unit
 ) {
     var selectedSlotIndex by remember { mutableStateOf(0) }
-    var selections by rememberRecordState("ihos.v17.selections", v17IhosSlots.associate { it.tooth to it.tooth })
-    var excluded by rememberRecordState("ihos.v17.excluded", emptySet<Int>())
+    val defaultSelections = remember { v17IhosSlots.associate { it.tooth to it.tooth } }
+    // Read legacy per-record selections once as a migration fallback; new writes live in EducationalSession.
+    var legacySelections by rememberRecordState("ihos.v17.selections", defaultSelections)
+    var legacyExcluded by rememberRecordState("ihos.v17.excluded", emptySet<Int>())
+    var selections by remember(session.ihosSelectedTeeth, legacySelections) {
+        mutableStateOf(session.ihosSelectedTeeth.ifEmpty { legacySelections })
+    }
+    var excluded by remember(session.ihosExcludedSlots, legacyExcluded) {
+        mutableStateOf(if (session.ihosSelectedTeeth.isEmpty() && session.ihosExcludedSlots.isEmpty()) legacyExcluded else session.ihosExcludedSlots)
+    }
+    LaunchedEffect(session.ihosSelectedTeeth, session.ihosExcludedSlots, legacySelections, legacyExcluded) {
+        if (session.ihosSelectedTeeth.isEmpty() && session.ihosExcludedSlots.isEmpty() &&
+            (legacySelections != defaultSelections || legacyExcluded.isNotEmpty())) {
+            onSessionChanged(session.copy(ihosSelectedTeeth = legacySelections, ihosExcludedSlots = legacyExcluded))
+        }
+    }
     val selectedSlot = v17IhosSlots[selectedSlotIndex]
     val selectedTooth = selections[selectedSlot.tooth] ?: selectedSlot.tooth
 
@@ -359,9 +392,28 @@ fun IhosResponsiveV17Screen(
         if (debris) onSessionChanged(session.copy(ihosDebris = session.ihosDebris + (selectedTooth to value)))
         else onSessionChanged(session.copy(ihosCalculus = session.ihosCalculus + (selectedTooth to value)))
     }
+    fun saveSelections(updated: Map<Int, Int>, excludedSlots: Set<Int>) {
+        selections = updated
+        excluded = excludedSlots
+        legacySelections = updated
+        legacyExcluded = excludedSlots
+        onSessionChanged(session.copy(ihosSelectedTeeth = updated, ihosExcludedSlots = excludedSlots))
+    }
     val evaluable = v17IhosSlots.filter { it.tooth !in excluded }
-    val debris = if (evaluable.isEmpty()) 0.0 else evaluable.map { session.ihosDebris[selections[it.tooth] ?: it.tooth] ?: 0 }.average()
-    val calculus = if (evaluable.isEmpty()) 0.0 else evaluable.map { session.ihosCalculus[selections[it.tooth] ?: it.tooth] ?: 0 }.average()
+    val hasIhosData = evaluable.isNotEmpty() && evaluable.all { slot ->
+        val tooth = selections[slot.tooth] ?: slot.tooth
+        val status = session.teeth[tooth]?.status
+        val indexStatus = session.teeth[slot.tooth]?.status
+        val substitutes = slot.substitutes.toSet() + slot.tooth
+        val selectionValid = tooth in substitutes &&
+            (tooth == slot.tooth || indexStatus in setOf(ToothStatus.MISSING_CARIES, ToothStatus.MISSING_OTHER, ToothStatus.UNERUPTED))
+        val present = status !in setOf(ToothStatus.MISSING_CARIES, ToothStatus.MISSING_OTHER, ToothStatus.UNERUPTED)
+        val debrisScore = session.ihosDebris[tooth]
+        val calculusScore = session.ihosCalculus[tooth]
+        selectionValid && present && debrisScore != null && debrisScore in 0..3 && calculusScore != null && calculusScore in 0..3
+    }
+    val debris = if (!hasIhosData) 0.0 else evaluable.map { session.ihosDebris.getValue(selections[it.tooth] ?: it.tooth) }.average()
+    val calculus = if (!hasIhosData) 0.0 else evaluable.map { session.ihosCalculus.getValue(selections[it.tooth] ?: it.tooth) }.average()
     val dAvg = round1V17(debris)
     val cAvg = round1V17(calculus)
     val total = round1V17(dAvg + cAvg)
@@ -403,21 +455,35 @@ fun IhosResponsiveV17Screen(
         }
 
         ResponsiveSectionV17("${tr(lang,"2 · Sitio seleccionado","2 · Selected site")}: ${selectedSlot.tooth}") {
-            val candidates = listOf(selectedSlot.tooth) + selectedSlot.substitutes
-            Text(tr(lang,"Selecciona el diente índice o uno de sus sustitutos permitidos.","Select the index tooth or an allowed substitute."))
-            AdaptiveGridV17(candidates.size, if (profile.largeSystemText || profile.width == ScreenWidthV17.COMPACT) 1 else candidates.size.coerceAtMost(3)) { index ->
-                val tooth = candidates[index]
-                FilterChip(
-                    selected = selectedTooth == tooth && selectedSlot.tooth !in excluded,
-                    onClick = { selections = selections + (selectedSlot.tooth to tooth); excluded = excluded - selectedSlot.tooth },
-                    label = { Text("OD $tooth") },
-                    modifier = Modifier.fillMaxWidth()
-                )
+            val indexStatus = session.teeth[selectedSlot.tooth]?.status
+            val indexUnavailable = indexStatus in setOf(ToothStatus.MISSING_CARIES, ToothStatus.MISSING_OTHER, ToothStatus.UNERUPTED)
+            val candidates = if (!indexUnavailable) {
+                listOf(selectedSlot.tooth)
+            } else {
+                selectedSlot.substitutes.filter { tooth ->
+                    val status = session.teeth[tooth]?.status
+                    status !in setOf(ToothStatus.MISSING_CARIES, ToothStatus.MISSING_OTHER, ToothStatus.UNERUPTED) &&
+                        (tooth in session.presentTeeth || status != null)
+                }
+            }
+            Text(tr(lang,"El sustituto sólo se utiliza cuando el diente índice está ausente o no erupcionado.","A substitute is used only when the index tooth is missing or unerupted."))
+            if (candidates.isEmpty()) {
+                Text(tr(lang,"No hay sustituto documentado como presente. Excluye este sitio si no puede evaluarse.","No substitute is documented as present. Exclude this site if it cannot be assessed."), color = MaterialTheme.colorScheme.error)
+            } else {
+                AdaptiveGridV17(candidates.size, if (profile.largeSystemText || profile.width == ScreenWidthV17.COMPACT) 1 else candidates.size.coerceAtMost(3)) { index ->
+                    val tooth = candidates[index]
+                    FilterChip(
+                        selected = selectedTooth == tooth && selectedSlot.tooth !in excluded,
+                        onClick = { saveSelections(selections + (selectedSlot.tooth to tooth), excluded - selectedSlot.tooth) },
+                        label = { Text("OD $tooth") },
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                }
             }
             FilterChip(
                 selected = selectedSlot.tooth in excluded,
                 onClick = {
-                    excluded = if (selectedSlot.tooth in excluded) excluded - selectedSlot.tooth else excluded + selectedSlot.tooth
+                    saveSelections(selections, if (selectedSlot.tooth in excluded) excluded - selectedSlot.tooth else excluded + selectedSlot.tooth)
                 },
                 label = { Text(tr(lang,"Sin diente evaluable para este sitio","No evaluable tooth for this site")) },
                 modifier = Modifier.fillMaxWidth()
@@ -449,8 +515,12 @@ fun IhosResponsiveV17Screen(
         }
 
         ResponsiveSectionV17(tr(lang,"Resultado automático","Automatic result")) {
-            Text("ID-S $dAvg + IC-S $cAvg = IHOS $total", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Black)
-            Text("${tr(lang,"Interpretación","Interpretation")}: $interpretation", color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold)
+            if (!hasIhosData) {
+                Text(tr(lang,"IHOS pendiente: registra detritos y cálculo en cada sitio evaluable. Los sitios excluidos no se incluyen en el denominador.","OHI-S pending: record debris and calculus for every evaluable site. Excluded sites are omitted from the denominator."), color = MaterialTheme.colorScheme.error, fontWeight = FontWeight.SemiBold)
+            } else {
+                Text("ID-S $dAvg + IC-S $cAvg = IHOS $total", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Black)
+                Text("${tr(lang,"Interpretación","Interpretation")}: $interpretation", color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold)
+            }
         }
         NoticeCard(tr(lang,
             "Qué escribir: IHOS = ___ (ID-S ___ + IC-S ___). Añade la interpretación obtenida.",

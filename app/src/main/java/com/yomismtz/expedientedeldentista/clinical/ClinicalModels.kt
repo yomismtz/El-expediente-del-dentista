@@ -182,6 +182,12 @@ data class ClinicalEvent(
     val detail: String = ""
 )
 
+fun PulpalAssessment.hasAnyRecordedFinding(): Boolean =
+    spontaneousPain || nightPain || sweetsPain || deepCariesOrExposure ||
+        coldPositive || coldLingering || heatPositive || sensitivityNegative ||
+        previousRootCanal || previousPartialEndo || percussionPain || palpationPain ||
+        swelling || fistula || apicalRadiolucency || widenedPdl || apicalRadiopacity
+
 data class EducationalSession(
     val profile: PatientProfile = PatientProfile(),
     val history: HistoryState = HistoryState(),
@@ -197,8 +203,14 @@ data class EducationalSession(
     val ipcCodes: List<String> = emptyList(),
     val ihosDebris: Map<Int, Int> = emptyMap(),
     val ihosCalculus: Map<Int, Int> = emptyMap(),
+    /** Selected tooth for each OHI-S index site, keyed by the original index tooth. */
+    val ihosSelectedTeeth: Map<Int, Int> = emptyMap(),
+    /** Original OHI-S index teeth whose sites were explicitly excluded as not evaluable. */
+    val ihosExcludedSlots: Set<Int> = emptySet(),
     val periodontogram: Map<Int, PerioRecord> = emptyMap(),
     val pulpal: PulpalAssessment = PulpalAssessment(),
+    /** Per-tooth pulpal/periapical assessments. The legacy single assessment remains for backward compatibility. */
+    val pulpalAssessments: Map<Int, PulpalAssessment> = emptyMap(),
     val clinicalEvents: List<ClinicalEvent> = emptyList(),
     val clinicalMeasurements: List<ClinicalMeasurement> = emptyList(),
     val informedConsents: List<InformedConsent> = emptyList(),

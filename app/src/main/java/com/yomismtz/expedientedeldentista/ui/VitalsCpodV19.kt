@@ -803,7 +803,7 @@ private data class Quadruple<A,B,C,D>(val first:A,val second:B,val third:C,val f
 private fun cpodStatus19(status:ToothStatus,lang:String):String = when(status) {
     ToothStatus.HEALTHY -> tr(lang,"Sano / presente","Sound / present")
     ToothStatus.CARIES -> tr(lang,"Cariado","Decayed")
-    ToothStatus.RESTORED -> tr(lang,"Obturado","Filled")
+    ToothStatus.RESTORED -> tr(lang,"Restaurado por caries, sin caries actual","Filled due to caries, no current caries")
     ToothStatus.MISSING_CARIES -> tr(lang,"Ausente por caries","Missing due to caries")
     ToothStatus.MISSING_OTHER -> tr(lang,"Ausente por otra causa","Missing other cause")
     ToothStatus.EXTRACTION_INDICATED -> tr(lang,"Extracción indicada","Extraction indicated")
@@ -819,13 +819,20 @@ fun CpodInteractiveV19Screen(lang:String,session:EducationalSession,onSessionCha
     if(selected !in shown) selected=shown.first()
     val record=session.teeth[selected]
     val currentRecord=record?:ToothRecord()
-    val assessment=ClinicalEngines.cariesIndexAssessment(session.teeth,primary)
+    val assessment=ClinicalEngines.cariesIndexAssessment(session,primary)
+    val ageYears=ClinicalEngines.ageYearsFromProfile(session.profile.age)
     val result=assessment.result
     val choices=listOf(ToothStatus.HEALTHY,ToothStatus.CARIES,ToothStatus.RESTORED,ToothStatus.MISSING_CARIES,ToothStatus.MISSING_OTHER,ToothStatus.UNERUPTED,ToothStatus.EXTRACTION_INDICATED,ToothStatus.SEALANT)
     fun setStatus(status:ToothStatus) {
         val present=session.presentTeeth.toMutableSet()
-        if(status==ToothStatus.MISSING_CARIES||status==ToothStatus.MISSING_OTHER||status==ToothStatus.UNERUPTED)present.remove(selected) else present.add(selected)
-        onSessionChanged(session.copy(teeth=session.teeth+(selected to currentRecord.copy(status=status)),presentTeeth=present))
+        val unavailable = status in setOf(ToothStatus.MISSING_CARIES,ToothStatus.MISSING_OTHER,ToothStatus.UNERUPTED)
+        if(unavailable) present.remove(selected) else present.add(selected)
+        val surfaces = if(unavailable) session.odontogramSurfaces - selected else session.odontogramSurfaces
+        onSessionChanged(session.copy(
+            teeth=session.teeth+(selected to currentRecord.copy(status=status)),
+            presentTeeth=present,
+            odontogramSurfaces=surfaces
+        ))
     }
 
     ResponsiveScreenV17(tr(lang,"CPOD / ceod interactivo","Interactive DMFT / dmft"),tr(lang,"Toca cada diente, clasifícalo y observa el cálculo automático.","Tap each tooth, classify it and view the automatic calculation."),onBack) { profile ->
@@ -845,6 +852,17 @@ fun CpodInteractiveV19Screen(lang:String,session:EducationalSession,onSessionCha
                 Text(tr(lang,"4 · Resultado ","4 · Result ")+(if(primary)"ceod" else "CPOD"),fontWeight=FontWeight.Black,style=MaterialTheme.typography.titleLarge)
                 Text(tr(lang,"Dientes evaluados: ${assessment.assessedTeeth}/${assessment.expectedTeeth} · pendientes: ${assessment.missingTeeth.size}","Teeth assessed: ${assessment.assessedTeeth}/${assessment.expectedTeeth} · pending: ${assessment.missingTeeth.size}"),fontWeight=FontWeight.SemiBold)
                 Text(if(primary)"c = ${result.carious}   e = ${result.missing}   o = ${result.filled}" else "C = ${result.carious}   P = ${result.missing}   O = ${result.filled}")
+                if (record?.status == ToothStatus.EXTRACTION_INDICATED) {
+                    Text(tr(lang,"Extracción indicada no es un código CPOD/ceod ni equivale a diente perdido. Clasifica la condición actual del diente; sólo cuenta como perdido cuando ya está ausente y corresponde al componente M/e.","Extraction indicated is not a DMFT/dmft code and does not mean the tooth is missing. Classify the current tooth condition; it counts as missing only when absent and eligible for the M/e component."),color=MaterialTheme.colorScheme.error,style=MaterialTheme.typography.bodySmall)
+                }
+                if (!primary) {
+                    val missingRule = when {
+                        ageYears == null -> tr(lang,"Edad no capturada: las ausencias por otra causa no se incluirán en P hasta registrar la edad.","Age not entered: missing teeth for other causes are not included in M until age is recorded.")
+                        ageYears < 30 -> tr(lang,"OMS: antes de los 30 años, P incluye ausencias por caries.","WHO: under age 30, M includes teeth missing due to caries.")
+                        else -> tr(lang,"OMS: desde los 30 años, P incluye ausencias por caries o por otra causa.","WHO: from age 30, M includes teeth missing due to caries or other causes.")
+                    }
+                    Text(missingRule,style=MaterialTheme.typography.bodySmall)
+                }
                 if(assessment.status==CariesIndexStatus.COMPLETE) {
                     Text("${if(primary)"ceod" else "CPOD"} = ${result.total}",fontWeight=FontWeight.Black,style=MaterialTheme.typography.headlineSmall)
                     Text(ClinicalEngines.cpodInterpretation(result.total,lang))
@@ -853,6 +871,9 @@ fun CpodInteractiveV19Screen(lang:String,session:EducationalSession,onSessionCha
                 }
             }
         }
-        NoticeCard(tr(lang,"La unidad es el diente. Caries activa tiene prioridad sobre una restauración para el conteo. Ausencias por causas distintas de caries no suman como P/e.","The unit is the tooth. Active caries takes priority over a restoration for counting. Missing teeth for causes other than caries do not count as M/e."))
+        NoticeCard(tr(lang,
+            "La unidad es el diente. Según la OMS (5.ª ed.), el CPOD permanente contempla 32 dientes, incluidos terceros molares; el ceod incluye 20 temporales. En dentición permanente, la OMS incluye ausencias por caries antes de los 30 años y ausencias por cualquier causa desde los 30. O sólo incluye restauraciones debidas a caries y sin caries actual; caries activa tiene prioridad. ICDAS se registra por superficie y no se convierte automáticamente en CPOD/ceod: confirma la clasificación del diente en este módulo.",
+            "The unit is the tooth. Under WHO (5th ed.), permanent DMFT includes 32 teeth, including third molars; dmft includes 20 primary teeth. For permanent teeth, WHO counts caries-related missing teeth under age 30 and missing teeth from any cause from age 30. F includes only restorations due to caries with no current caries; active caries takes priority. ICDAS is surface-based and is not automatically converted to DMFT/dmft: confirm the tooth classification in this module."
+        ))
     }
 }

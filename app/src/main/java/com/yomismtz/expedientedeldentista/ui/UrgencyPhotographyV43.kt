@@ -98,12 +98,21 @@ fun EmergencyDentalSheetV43(lang:String,onBack:()->Unit){
 }
 private fun photoBitmapV43(context:android.content.Context,uriText:String,maxSide:Int=1800):Bitmap? = runCatching {
     val uri=Uri.parse(uriText)
-    val bounds=BitmapFactory.Options().apply{inJustDecodeBounds=true}
-    context.contentResolver.openInputStream(uri)?.use{BitmapFactory.decodeStream(it,null,bounds)}
-    var sample=1
-    while(bounds.outWidth/sample>maxSide*2 || bounds.outHeight/sample>maxSide*2) sample*=2
-    val options=BitmapFactory.Options().apply{inSampleSize=sample.coerceAtLeast(1)}
-    context.contentResolver.openInputStream(uri)?.use{BitmapFactory.decodeStream(it,null,options)}
+    val local=if(uri.scheme=="file") File(uri.path.orEmpty()) else null
+    val vault=ClinicalFileVault(context)
+    val decrypted=local?.takeIf{vault.isEncryptedFile(it)}?.let{vault.decryptToCache(it)}
+    try {
+        val inputUri=decrypted?.let{Uri.fromFile(it)} ?: uri
+        val bounds=BitmapFactory.Options().apply{inJustDecodeBounds=true}
+        context.contentResolver.openInputStream(inputUri)?.use{BitmapFactory.decodeStream(it,null,bounds)}
+        var sample=1
+        while(bounds.outWidth/sample>maxSide*2 || bounds.outHeight/sample>maxSide*2) sample*=2
+        val options=BitmapFactory.Options().apply{inSampleSize=sample.coerceAtLeast(1)}
+        context.contentResolver.openInputStream(inputUri)?.use{BitmapFactory.decodeStream(it,null,options)}
+    } finally {
+        // Plaintext exists only for the duration of decoding; remove the cache copy immediately.
+        decrypted?.delete()
+    }
 }.getOrNull()
 
 private fun adjustedPhotoV43(source:Bitmap,brightness:Float,contrast:Float,sharpness:Float):Bitmap {
@@ -215,7 +224,8 @@ private fun isPrivateClinicalPhotoV43(context:android.content.Context,recordId:S
     if(uri.scheme!="file") return@runCatching false
     val root=privatePhotoDirectoryV43(context,recordId).canonicalFile
     val candidate=File(uri.path.orEmpty()).canonicalFile
-    candidate.path.startsWith(root.path+File.separator) && candidate.isFile
+    candidate.path.startsWith(root.path+File.separator) && candidate.isFile &&
+        ClinicalFileVault(context).isEncryptedFile(candidate)
 }.getOrDefault(false)
 
 /**
@@ -230,12 +240,25 @@ private fun persistClinicalPhotoV43(
     sourceUri:Uri
 ):Uri? = runCatching {
     require(recordId.isNotBlank()) { "No hay un expediente activo para guardar la fotografía." }
-    if(isPrivateClinicalPhotoV43(context,recordId,sourceUri)) return@runCatching sourceUri
-
     val app=context.applicationContext
+    val vault=ClinicalFileVault(app)
+    if(sourceUri.scheme=="file") {
+        val existing=File(sourceUri.path.orEmpty()).canonicalFile
+        val root=privatePhotoDirectoryV43(app,recordId).canonicalFile
+        if(existing.path.startsWith(root.path+File.separator) && existing.isFile && vault.isEncryptedFile(existing)) {
+            return@runCatching sourceUri
+        }
+        // Upgrade legacy plaintext photos only after verifying the encrypted copy.
+        if(existing.path.startsWith(root.path+File.separator) && existing.isFile) {
+            val upgraded=File(existing.parentFile,existing.nameWithoutExtension+".enc")
+            check(vault.encryptFile(existing,upgraded)) { "No se pudo cifrar la fotografía anterior; se conservó el original." }
+            check(existing.delete()) { "La fotografía se cifró, pero no se pudo retirar la copia anterior." }
+            return@runCatching Uri.fromFile(upgraded)
+        }
+    }
+
     val directory=privatePhotoDirectoryV43(app,recordId)
     check(directory.exists() || directory.mkdirs()) { "No se pudo crear el almacenamiento privado de fotografías." }
-
     val mime=app.contentResolver.getType(sourceUri).orEmpty().lowercase(Locale.ROOT)
     val extension=when {
         mime.contains("png") -> "png"
@@ -244,25 +267,19 @@ private fun persistClinicalPhotoV43(
         else -> "jpg"
     }
     val safeSlot=safePhotoSegmentV43(slot)
-    val destination=File(directory,"$safeSlot-${UUID.randomUUID()}.$extension")
-    val temporary=File(directory,".${destination.name}.tmp")
-
+    val plain=File(directory,"$safeSlot-${UUID.randomUUID()}.$extension")
+    val encrypted=File(directory,plain.name+".enc")
     try {
         val input=app.contentResolver.openInputStream(sourceUri)
             ?: throw java.io.IOException("No fue posible leer la fotografía seleccionada.")
-        input.use { source ->
-            temporary.outputStream().use { output -> source.copyTo(output) }
-        }
-        check(temporary.isFile && temporary.length()>0L) { "La fotografía no contiene datos." }
-        if(!temporary.renameTo(destination)) {
-            temporary.copyTo(destination,overwrite=true)
-            check(destination.length()>0L) { "No se pudo completar la copia de la fotografía." }
-            temporary.delete()
-        }
-
-        Uri.fromFile(destination)
+        input.use { source -> plain.outputStream().use { output -> source.copyTo(output) } }
+        check(plain.isFile && plain.length()>0L) { "La fotografía no contiene datos." }
+        check(vault.encryptFile(plain,encrypted)) { "No se pudo cifrar la fotografía; el original se conservó." }
+        check(plain.delete()) { "No se pudo retirar la copia temporal sin cifrar." }
+        Uri.fromFile(encrypted)
     } catch(error:Exception) {
-        temporary.delete()
+        plain.delete()
+        encrypted.delete()
         throw error
     }
 }.getOrNull()

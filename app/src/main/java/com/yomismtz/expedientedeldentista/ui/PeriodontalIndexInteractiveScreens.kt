@@ -34,6 +34,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import com.yomismtz.expedientedeldentista.clinical.ClinicalEngines
 import com.yomismtz.expedientedeldentista.clinical.EducationalSession
 import kotlin.math.round
 
@@ -89,10 +90,7 @@ private val ipcSextants = listOf(
     IpcSextant(6, "44–48", listOf(44, 45, 46, 47, 48))
 )
 
-private fun highestIpc(codes: List<String>): String {
-    val numeric = codes.mapNotNull { it.toIntOrNull() }
-    return if (numeric.isNotEmpty()) numeric.maxOrNull().toString() else if (codes.any { it == "X" }) "X" else ""
-}
+private fun highestIpc(codes: List<String>): String = ClinicalEngines.ipcHighest(codes)
 
 @Composable
 fun IpcInteractiveV2Screen(
@@ -105,14 +103,12 @@ fun IpcInteractiveV2Screen(
     var selectedTooth by remember { mutableStateOf(ipcSextants.first().teeth.first()) }
     var selectedSite by remember { mutableStateOf(0) }
     var siteCodes by rememberRecordState("ipc.siteCodes", emptyMap<Int, List<String>>())
+    val ageYears = ClinicalEngines.ageYearsFromProfile(session.profile.age)
 
     fun toothCodes(tooth: Int): List<String> = siteCodes[tooth] ?: List(6) { "" }
     fun toothResult(tooth: Int): String = highestIpc(toothCodes(tooth))
-    fun sextantResult(s: IpcSextant): String {
-        val toothResults = s.teeth.map { toothResult(it) }
-        val evaluable = toothResults.count { it.isNotBlank() && it != "X" }
-        return if (evaluable < 2) "X" else highestIpc(toothResults)
-    }
+    fun sextantResult(s: IpcSextant): String =
+        ClinicalEngines.ipcSextantHighest(s.teeth.map { toothResult(it) })
     fun syncSession(newMap: Map<Int, List<String>>) {
         siteCodes = newMap
         val sextantCodes = ipcSextants.map { s ->
@@ -220,6 +216,7 @@ fun IpcInteractiveV2Screen(
                                     list[selectedSite] = code
                                     syncSession(siteCodes + (selectedTooth to list))
                                 },
+                                enabled = ClinicalEngines.isIpcPocketCodeAllowed(ageYears, code),
                                 label = { Text(code) },
                                 modifier = Modifier.weight(1f)
                             )
@@ -402,27 +399,27 @@ fun IhosInteractiveV2Screen(
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(5.dp)) {
                         (0..3).forEach { score ->
                             FilterChip(
-                                selected = (session.ihosDebris[selectedTooth] ?: 0) == score,
+                                selected = session.ihosDebris[selectedTooth] == score,
                                 onClick = { onSessionChanged(session.copy(ihosDebris = session.ihosDebris + (selectedTooth to score))) },
                                 label = { Text(score.toString()) },
                                 modifier = Modifier.weight(1f)
                             )
                         }
                     }
-                    IhosScoreImage19(lang,true,session.ihosDebris[selectedTooth] ?: 0)
+                    session.ihosDebris[selectedTooth]?.let { IhosScoreImage19(lang,true,it) }
                     Spacer(Modifier.height(4.dp))
                     Text(tr(lang, "Cálculo", "Calculus"), fontWeight = FontWeight.Black, color = IndexDeep)
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(5.dp)) {
                         (0..3).forEach { score ->
                             FilterChip(
-                                selected = (session.ihosCalculus[selectedTooth] ?: 0) == score,
+                                selected = session.ihosCalculus[selectedTooth] == score,
                                 onClick = { onSessionChanged(session.copy(ihosCalculus = session.ihosCalculus + (selectedTooth to score))) },
                                 label = { Text(score.toString()) },
                                 modifier = Modifier.weight(1f)
                             )
                         }
                     }
-                    IhosScoreImage19(lang,false,session.ihosCalculus[selectedTooth] ?: 0)
+                    session.ihosCalculus[selectedTooth]?.let { IhosScoreImage19(lang,false,it) }
                 }
             }
         }

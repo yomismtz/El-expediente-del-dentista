@@ -4,6 +4,9 @@ import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.ui.platform.LocalContext
+import android.graphics.BitmapFactory
+import androidx.compose.foundation.Image
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -42,6 +45,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontWeight
@@ -57,6 +61,7 @@ import com.yomismtz.expedientedeldentista.settings.CardShapeStyle
 import com.yomismtz.expedientedeldentista.settings.ColorVisionMode
 import com.yomismtz.expedientedeldentista.settings.FontStyle
 import com.yomismtz.expedientedeldentista.settings.TextSizeStyle
+import com.yomismtz.expedientedeldentista.settings.TouchTargetStyle
 import com.yomismtz.expedientedeldentista.ui.theme.BirdPaletteChoices
 import com.yomismtz.expedientedeldentista.ui.theme.fontDisplayName
 import com.yomismtz.expedientedeldentista.ui.theme.paletteDisplayName
@@ -219,6 +224,31 @@ private fun SettingsV19Screen(
                 }
             }
 
+            SettingCardV19(tr(lang,"Tamaño de las zonas táctiles","Touch target size")) {
+                Text(
+                    tr(
+                        lang,
+                        "Aumenta el área que responde al toque sin depender del tamaño o la textura de los dedos. Elige un tamaño cómodo; los controles conservan separación para reducir pulsaciones accidentales.",
+                        "Increase the area that responds to touch regardless of finger size or skin texture. Choose a comfortable size; controls retain spacing to reduce accidental taps."
+                    ),
+                    style = MaterialTheme.typography.bodySmall
+                )
+                val touchOptions = listOf(
+                    TouchTargetStyle.STANDARD_48 to tr(lang,"Estándar · 48 dp","Standard · 48 dp"),
+                    TouchTargetStyle.COMFORT_56 to tr(lang,"Cómodo · 56 dp","Comfort · 56 dp"),
+                    TouchTargetStyle.LARGE_64 to tr(lang,"Grande · 64 dp","Large · 64 dp"),
+                    TouchTargetStyle.EXTRA_LARGE_72 to tr(lang,"Muy grande · 72 dp","Extra large · 72 dp")
+                )
+                touchOptions.forEach { (style, label) ->
+                    FilterChip(
+                        selected = preferences.touchTargetStyle == style,
+                        onClick = { onPreferencesChanged(preferences.copy(touchTargetStyle = style)) },
+                        label = { Text(label) },
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                }
+            }
+
             SettingCardV19(tr(lang,"Forma de tarjetas","Card shape")) {
                 AdaptiveGridV17(CardShapeStyle.entries.size, if(compact)1 else 3) { i ->
                     val style=CardShapeStyle.entries[i]
@@ -306,57 +336,95 @@ private fun SettingCardV19(title:String,content:@Composable ()->Unit) {
 }
 
 @Composable
-private fun PaletteCardV19(style:BirdPaletteStyle,lang:String,selected:Boolean,onClick:()->Unit,modifier:Modifier=Modifier) {
+private fun PaletteCardV19(style: BirdPaletteStyle, lang: String, selected: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier) {
+    val context = LocalContext.current
     var reaction by remember { mutableStateOf(0) }
     val motion = remember { Animatable(0f) }
-    LaunchedEffect(reaction) { if(reaction>0){ motion.snapTo(0f); motion.animateTo(1f,tween(180)); motion.animateTo(0f,tween(300)) } }
-    Card(onClick={ reaction++; onClick() },modifier=modifier,colors=CardDefaults.cardColors(containerColor=if(selected)MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surface),border=BorderStroke(if(selected)2.dp else 1.dp,if(selected)MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline.copy(alpha=.4f)),shape=RoundedCornerShape(14.dp)) {
-        Column(Modifier.fillMaxWidth().padding(horizontal=5.dp,vertical=7.dp),horizontalAlignment=Alignment.CenterHorizontally,verticalArrangement=Arrangement.spacedBy(4.dp)) {
-            Text(mascotIconV19(style),style=MaterialTheme.typography.titleLarge,modifier=Modifier.graphicsLayer { val k=motion.value; when(mascotMotionV19(style)){0->{translationY=-18f*k; scaleX=1f+.12f*k; scaleY=1f+.12f*k};1->{rotationZ=14f*k; scaleX=1f+.08f*k};2->{translationX=12f*k; rotationZ=-10f*k};else->{scaleX=1f+.16f*k; scaleY=1f-.10f*k} } })
-            Text(paletteDisplayName(style,lang),fontWeight=if(selected)FontWeight.Black else FontWeight.Medium,textAlign=TextAlign.Center,style=MaterialTheme.typography.bodySmall)
-            Row(horizontalArrangement=Arrangement.spacedBy(2.dp)) { paletteSwatches(style).forEach { c -> Box(Modifier.size(9.dp).background(c,CircleShape)) } }
+    val icon = remember(style) {
+        runCatching {
+            context.assets.open(birdIconAssetV19(style)).use { BitmapFactory.decodeStream(it)?.asImageBitmap() }
+        }.getOrNull()
+    }
+    LaunchedEffect(reaction) {
+        if (reaction > 0) {
+            motion.snapTo(0f)
+            motion.animateTo(1f, tween(180))
+            motion.animateTo(0f, tween(300))
+        }
+    }
+    Card(
+        onClick = { reaction++; onClick() },
+        modifier = modifier,
+        colors = CardDefaults.cardColors(containerColor = if (selected) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surface),
+        border = BorderStroke(if (selected) 2.dp else 1.dp, if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline.copy(alpha = .4f)),
+        shape = RoundedCornerShape(14.dp)
+    ) {
+        Column(
+            Modifier.fillMaxWidth().padding(horizontal = 5.dp, vertical = 7.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(4.dp)
+        ) {
+            if (icon != null) {
+                Image(
+                    bitmap = icon,
+                    contentDescription = paletteDisplayName(style, lang),
+                    contentScale = ContentScale.Fit,
+                    modifier = Modifier.size(58.dp).graphicsLayer {
+                        val k = motion.value
+                        translationY = -8f * k
+                        scaleX = 1f + .08f * k
+                        scaleY = 1f + .08f * k
+                        rotationZ = 5f * k
+                    }
+                )
+            } else {
+                Text(paletteDisplayName(style, lang), style = MaterialTheme.typography.titleSmall)
+            }
+            Text(
+                paletteDisplayName(style, lang),
+                fontWeight = if (selected) FontWeight.Black else FontWeight.Medium,
+                textAlign = TextAlign.Center,
+                style = MaterialTheme.typography.bodySmall
+            )
+            Row(horizontalArrangement = Arrangement.spacedBy(2.dp)) {
+                paletteSwatches(style).forEach { color ->
+                    Box(Modifier.size(7.dp).background(color, CircleShape))
+                }
+            }
         }
     }
 }
 
-
-private fun mascotIconV19(style: BirdPaletteStyle): String = when (style) {
-    BirdPaletteStyle.AGAPORNI -> "🐦"
-    BirdPaletteStyle.TUCAN -> "🦜"
-    BirdPaletteStyle.NINFA -> "🐤"
-    BirdPaletteStyle.BUHO -> "🦉"
-    BirdPaletteStyle.CUERVO -> "🐦‍⬛"
-    BirdPaletteStyle.GUACAMAYA -> "🦜"
-    BirdPaletteStyle.PAVO_REAL -> "🦚"
-    BirdPaletteStyle.COLIBRI -> "🐦"
-    BirdPaletteStyle.QUETZAL -> "🐦"
-    BirdPaletteStyle.GALLO -> "🐓"
-    BirdPaletteStyle.PERRO -> "🐶"
-    BirdPaletteStyle.GATO -> "🐱"
-    BirdPaletteStyle.CONEJO -> "🐰"
-    BirdPaletteStyle.ELEFANTE -> "🐘"
-    BirdPaletteStyle.DELFIN -> "🐬"
-    BirdPaletteStyle.MURCIELAGO_NOCHE -> "🦇"
-    BirdPaletteStyle.PANDA_MONO -> "🐼"
-    BirdPaletteStyle.SERPIENTE -> "🐍"
-    BirdPaletteStyle.IGUANA -> "🦎"
-    BirdPaletteStyle.RANA_VERDE -> "🐸"
-    BirdPaletteStyle.AJOLOTE -> "🩷"
-    BirdPaletteStyle.ABEJA_CONTRASTE -> "🐝"
-    BirdPaletteStyle.FAISAN -> "🪶"
-    BirdPaletteStyle.ZANCUDO -> "🦟"
+private fun birdIconAssetV19(style: BirdPaletteStyle): String {
+    val file = when (style) {
+        BirdPaletteStyle.AGAPORNI -> "Agapornis colorido en rama (1).png"
+        BirdPaletteStyle.AVESTRUZ -> "Avestruz.png"
+        BirdPaletteStyle.BUHO_REAL -> "Búho real sobre rama con hojas.png"
+        BirdPaletteStyle.BUITRE -> "Buitre.png"
+        BirdPaletteStyle.CARDENAL -> "Cardenal rojo sobre rama verde.png"
+        BirdPaletteStyle.CISNE -> "Cisne blanco.png"
+        BirdPaletteStyle.COLIBRI -> "Colibrí vectorial de colores vibrantes.png"
+        BirdPaletteStyle.COLORIN -> "Colorín Siete Colores en Rama.png"
+        BirdPaletteStyle.CONDOR -> "Cóndor Andino.png"
+        BirdPaletteStyle.CUERVO -> "Cuervo caricaturesco en rama.png"
+        BirdPaletteStyle.FAISAN -> "Faisán colorido de estilo caricaturesco.png"
+        BirdPaletteStyle.FLAMENCO -> "Flamenco rosa de estilo adhesivo.png"
+        BirdPaletteStyle.GALLO -> "Gallo caricaturesco multicolor con cola majestuosa.png"
+        BirdPaletteStyle.GUACAMAYA_ROJA -> "Guacamaya roja colorida en vuelo (1).png"
+        BirdPaletteStyle.GUACAMAYO_AZUL -> "Guacamayo azul y amarillo caricaturesco.png"
+        BirdPaletteStyle.LORO_CABEZA_AMARILLA -> "Loro cabeza amarilla.png"
+        BirdPaletteStyle.NINFA -> "Cacatúa Ninfa Adorable en Perfil.png"
+        BirdPaletteStyle.PAJARO_CARPINTERO -> "Pájaro Carpintero en el Tronco.png"
+        BirdPaletteStyle.PALOMA -> "Paloma lavanda sobre rama verde.png"
+        BirdPaletteStyle.PATO_ANADE -> "Pato ánade.png"
+        BirdPaletteStyle.PAVO_REAL -> "Pavo caricaturesco con cola vibrante.png"
+        BirdPaletteStyle.PELICANO -> "Pelícano.png"
+        BirdPaletteStyle.QUETZAL -> "Quetzal Adorable de Plumas Esmeralda.png"
+        BirdPaletteStyle.TANGARA -> "Tángara del paraíso sobre una rama.png"
+        BirdPaletteStyle.TUCAN -> "Tucán colorido de estilo mascotín.png"
+    }
+    return "paletas_aves/iconos/$file"
 }
-
-private fun mascotMotionV19(style: BirdPaletteStyle): Int = when (style) {
-    BirdPaletteStyle.AGAPORNI, BirdPaletteStyle.NINFA, BirdPaletteStyle.PERRO,
-    BirdPaletteStyle.CONEJO, BirdPaletteStyle.RANA_VERDE, BirdPaletteStyle.PANDA_MONO -> 0
-    BirdPaletteStyle.TUCAN, BirdPaletteStyle.GUACAMAYA, BirdPaletteStyle.GALLO,
-    BirdPaletteStyle.COLIBRI, BirdPaletteStyle.QUETZAL, BirdPaletteStyle.FAISAN -> 1
-    BirdPaletteStyle.SERPIENTE, BirdPaletteStyle.IGUANA, BirdPaletteStyle.DELFIN,
-    BirdPaletteStyle.ZANCUDO, BirdPaletteStyle.MURCIELAGO_NOCHE -> 2
-    else -> 3
-}
-
 
 @Composable
 private fun RecordMenuV19(

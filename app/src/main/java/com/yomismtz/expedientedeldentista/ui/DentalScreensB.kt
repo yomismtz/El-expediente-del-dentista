@@ -32,6 +32,7 @@ import com.yomismtz.expedientedeldentista.clinical.ClinicalContent
 import com.yomismtz.expedientedeldentista.clinical.ClinicalEngines
 import com.yomismtz.expedientedeldentista.clinical.EducationalSession
 import com.yomismtz.expedientedeldentista.clinical.Surface
+import com.yomismtz.expedientedeldentista.clinical.ToothStatus
 
 @Composable
 fun OlearyScreen(lang: String, session: EducationalSession, onSessionChanged: (EducationalSession) -> Unit, onBack: () -> Unit) {
@@ -41,6 +42,7 @@ fun OlearyScreen(lang: String, session: EducationalSession, onSessionChanged: (E
     if (selectedTooth !in shown) selectedTooth = shown.first()
     val surfaces = listOf(Surface.VESTIBULAR, Surface.LINGUAL_PALATAL, Surface.MESIAL, Surface.DISTAL)
     val present = ClinicalEngines.olearyEligibleTeeth(session, shown.toSet())
+    val selectedUnavailable = session.teeth[selectedTooth]?.status in setOf(ToothStatus.MISSING_CARIES, ToothStatus.MISSING_OTHER, ToothStatus.UNERUPTED)
     val selectedSurfaces = (session.oleary[selectedTooth] ?: emptySet()).intersect(surfaces.toSet())
     val plaqueFaces = present.sumOf { tooth -> session.oleary[tooth].orEmpty().count { it in surfaces } }
     val totalFaces = present.size * 4
@@ -63,12 +65,22 @@ fun OlearyScreen(lang: String, session: EducationalSession, onSessionChanged: (E
             Text(tr(lang,"Selecciona el órgano dentario y confirma si entra en el denominador.","Select the tooth and confirm whether it belongs in the denominator."),style=MaterialTheme.typography.bodySmall)
             DentalArchSelector(shown,selectedTooth,{selectedTooth=it}) { tooth -> session.oleary[tooth]?.any{it in surfaces}==true }
             Row(horizontalArrangement=Arrangement.spacedBy(8.dp)) {
-                FilterChip(selectedTooth in present,{onSessionChanged(session.copy(presentTeeth=otherDentitionPresent + present + selectedTooth))},{Text(tr(lang,"Presente","Present"))})
-                FilterChip(selectedTooth !in present,{
-                    val p=present-selectedTooth; val map=session.oleary.toMutableMap().apply{remove(selectedTooth)}
-                    onSessionChanged(session.copy(presentTeeth=otherDentitionPresent + p,oleary=map))
-                },{Text(tr(lang,"Ausente / excluir","Missing / exclude"))})
+                FilterChip(
+                    selected = selectedTooth in present,
+                    onClick = { if (!selectedUnavailable) onSessionChanged(session.copy(presentTeeth=otherDentitionPresent + present + selectedTooth)) },
+                    enabled = !selectedUnavailable,
+                    label = { Text(tr(lang,"Presente","Present")) }
+                )
+                FilterChip(
+                    selected = selectedTooth !in present,
+                    onClick = {
+                        val p=present-selectedTooth; val map=session.oleary.toMutableMap().apply{remove(selectedTooth)}
+                        onSessionChanged(session.copy(presentTeeth=otherDentitionPresent + p,oleary=map))
+                    },
+                    label = { Text(tr(lang,"Ausente / excluir","Missing / exclude")) }
+                )
             }
+            if (selectedUnavailable) Text(tr(lang,"El odontograma marca este diente como ausente o no erupcionado; no puede entrar en el denominador de O’Leary. Corrige primero el odontograma si ese estado es incorrecto.","The odontogram marks this tooth as missing or unerupted; it cannot enter the O’Leary denominator. Correct the odontogram first if that status is wrong."), color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
         } }
         item { SectionCard(tr(lang,"3 · Superficies del OD $selectedTooth","3 · Tooth $selectedTooth surfaces")) {
             if(selectedTooth !in present) Text(tr(lang,"Diente excluido del denominador.","Tooth excluded from denominator.")) else {

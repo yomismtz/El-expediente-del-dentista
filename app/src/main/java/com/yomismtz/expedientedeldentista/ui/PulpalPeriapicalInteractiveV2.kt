@@ -34,6 +34,7 @@ import com.yomismtz.expedientedeldentista.clinical.ClinicalContent
 import com.yomismtz.expedientedeldentista.clinical.ClinicalEngines
 import com.yomismtz.expedientedeldentista.clinical.EducationalSession
 import com.yomismtz.expedientedeldentista.clinical.PulpalAssessment
+import com.yomismtz.expedientedeldentista.clinical.hasAnyRecordedFinding
 
 private val DxLavender = Color(0xFFE9DDF5)
 private val DxLilac = Color(0xFFD3BCE9)
@@ -51,28 +52,43 @@ fun PulpalPeriapicalInteractiveV2Screen(
     onOpenEndo: () -> Unit,
     onBack: () -> Unit
 ) {
-    var primary by remember { mutableStateOf(false) }
+    val initialPulpalTooth = session.pulpal.tooth.takeIf { session.pulpal.hasAnyRecordedFinding() }
+        ?: session.pulpalAssessments.keys.sorted().firstOrNull()
+    var primary by remember { mutableStateOf(initialPulpalTooth?.let { it in ClinicalContent.primaryTeeth } == true) }
     val shown = if (primary) ClinicalContent.primaryTeeth else ClinicalContent.permanentTeeth
-    var selectedTooth by remember { mutableStateOf(session.pulpal.tooth.takeIf { it in shown } ?: shown.first()) }
+    var selectedTooth by remember { mutableStateOf(initialPulpalTooth?.takeIf { it in shown } ?: shown.first()) }
     if (selectedTooth !in shown) selectedTooth = shown.first()
 
-    val assessment = session.pulpal.copy(tooth = selectedTooth)
+    val assessment = session.pulpalAssessments[selectedTooth]
+        ?: session.pulpal.takeIf { it.tooth == selectedTooth && it.hasAnyRecordedFinding() }
+        ?: PulpalAssessment(tooth = selectedTooth)
     val result = ClinicalEngines.pulpalDiagnosis(assessment)
 
     fun update(updated: PulpalAssessment) {
-        onSessionChanged(session.copy(pulpal = updated.copy(tooth = selectedTooth)))
+        val normalized = updated.copy(tooth = selectedTooth)
+        val existingAssessments = session.pulpalAssessments.ifEmpty {
+            if (session.pulpal.hasAnyRecordedFinding()) mapOf(session.pulpal.tooth to session.pulpal) else emptyMap()
+        }
+        onSessionChanged(session.copy(
+            pulpal = normalized,
+            pulpalAssessments = existingAssessments + (selectedTooth to normalized)
+        ))
     }
 
     val missingTestsEs = buildList {
         if (!assessment.coldPositive && !assessment.sensitivityNegative) add("prueba de sensibilidad al frío o prueba equivalente comparativa")
+        if (assessment.sensitivityNegative) add("confirmar la ausencia de respuesta comparando con dientes control y considerar otra prueba de sensibilidad cuando esté indicada")
         if (!assessment.percussionPain && !assessment.palpationPain) add("percusión y palpación apical documentadas")
         if (!assessment.apicalRadiolucency && !assessment.widenedPdl && !assessment.apicalRadiopacity) add("valoración radiográfica cuando esté indicada")
+        if (assessment.fistula) add("trazado del tracto sinuoso y confirmación de origen endodóntico frente a periodontal")
         if (!assessment.deepCariesOrExposure && !assessment.previousRootCanal && !assessment.previousPartialEndo) add("correlación con profundidad de lesión/restauración y antecedentes endodónticos")
     }
     val missingTestsEn = buildList {
         if (!assessment.coldPositive && !assessment.sensitivityNegative) add("cold sensitivity or an equivalent comparative test")
+        if (assessment.sensitivityNegative) add("confirm the absent response against control teeth and consider another sensibility test when indicated")
         if (!assessment.percussionPain && !assessment.palpationPain) add("documented percussion and apical palpation")
         if (!assessment.apicalRadiolucency && !assessment.widenedPdl && !assessment.apicalRadiopacity) add("radiographic assessment when indicated")
+        if (assessment.fistula) add("sinus-tract tracing and confirmation of endodontic versus periodontal origin")
         if (!assessment.deepCariesOrExposure && !assessment.previousRootCanal && !assessment.previousPartialEndo) add("correlation with lesion/restoration depth and endodontic history")
     }
 
@@ -114,7 +130,7 @@ fun PulpalPeriapicalInteractiveV2Screen(
                     FilterChip(!primary, { primary = false; selectedTooth = ClinicalContent.permanentTeeth.first() }, { Text(tr(lang, "Permanente", "Permanent")) })
                     FilterChip(primary, { primary = true; selectedTooth = ClinicalContent.primaryTeeth.first() }, { Text(tr(lang, "Temporal", "Primary")) })
                 }
-                DentalArchSelector(shown, selectedTooth, { selectedTooth = it; update(session.pulpal.copy(tooth = it)) }) { it == session.pulpal.tooth }
+                DentalArchSelector(shown, selectedTooth, { selectedTooth = it }) { it == selectedTooth }
             }
         }
 

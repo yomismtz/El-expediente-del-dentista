@@ -9,8 +9,18 @@ data class CariesIndexAssessment(val status: CariesIndexStatus, val result: Inde
 object ClinicalEngines {
     fun isPrimaryTooth(tooth: Int): Boolean = tooth in ClinicalContent.primaryTeeth
 
+    fun ageYearsFromProfile(value: String): Int? =
+        value.trim().takeWhile { it.isDigit() }.toIntOrNull()
+
+    // WHO Oral Health Surveys, 5th ed.: permanent DMFT is based on all 32 teeth.
+    private fun cariesIndexDomain(primary: Boolean): List<Int> =
+        if (primary) ClinicalContent.primaryTeeth else ClinicalContent.permanentTeeth
+
+    fun cpod(session: EducationalSession, primary: Boolean): IndexResult =
+        cariesIndexAssessment(session, primary).result
+
     fun cpod(teeth: Map<Int, ToothRecord>, primary: Boolean): IndexResult {
-        val domain = if (primary) ClinicalContent.primaryTeeth else ClinicalContent.permanentTeeth
+        val domain = cariesIndexDomain(primary)
         var c = 0
         var p = 0
         var o = 0
@@ -26,18 +36,30 @@ object ClinicalEngines {
         return IndexResult(c, p, o, c + p + o)
     }
 
-    fun cariesIndexAssessment(teeth: Map<Int, ToothRecord>, primary: Boolean): CariesIndexAssessment {
-        val domain = if (primary) ClinicalContent.primaryTeeth.toSet() else ClinicalContent.permanentTeeth.toSet()
-        val assessed = domain.filter { it in teeth }.toSet()
+    fun cariesIndexAssessment(teeth: Map<Int, ToothRecord>, primary: Boolean): CariesIndexAssessment =
+        cariesIndexAssessment(teeth, primary, includeMissingOther = false)
+
+    private fun cariesIndexAssessment(
+        teeth: Map<Int, ToothRecord>,
+        primary: Boolean,
+        includeMissingOther: Boolean
+    ): CariesIndexAssessment {
+        val domain = cariesIndexDomain(primary).toSet()
+        // "Extraction indicated" is a treatment decision, not a DMFT/dmft status code.
+        // Keep it pending until the current tooth status is classified or the tooth is actually missing.
+        val assessed = domain.filter { tooth ->
+            teeth[tooth] != null && teeth[tooth]?.status != ToothStatus.EXTRACTION_INDICATED
+        }.toSet()
         var carious = 0
-        var missingDueToCaries = 0
+        var missingComponent = 0
         var restored = 0
         assessed.forEach { tooth ->
             when (teeth.getValue(tooth).status) {
                 ToothStatus.CARIES -> carious++
-                ToothStatus.MISSING_CARIES -> missingDueToCaries++
+                ToothStatus.MISSING_CARIES -> missingComponent++
+                ToothStatus.MISSING_OTHER -> if (includeMissingOther) missingComponent++
                 ToothStatus.RESTORED -> restored++
-                ToothStatus.HEALTHY, ToothStatus.MISSING_OTHER, ToothStatus.UNERUPTED,
+                ToothStatus.HEALTHY, ToothStatus.UNERUPTED,
                 ToothStatus.EXTRACTION_INDICATED, ToothStatus.SEALANT -> Unit
             }
         }
@@ -46,12 +68,35 @@ object ClinicalEngines {
             assessed.size == domain.size -> CariesIndexStatus.COMPLETE
             else -> CariesIndexStatus.PARTIAL
         }
-        return CariesIndexAssessment(status, IndexResult(carious, missingDueToCaries, restored, carious + missingDueToCaries + restored), assessed.size, domain.size, domain - assessed)
+        return CariesIndexAssessment(status, IndexResult(carious, missingComponent, restored, carious + missingComponent + restored), assessed.size, domain.size, domain - assessed)
+    }
+
+    /**
+     * Session-aware assessment: surface findings take precedence over a tooth-level
+     * "restored" label when active caries is also recorded on that tooth.
+     */
+    fun cariesIndexAssessment(session: EducationalSession, primary: Boolean): CariesIndexAssessment {
+        val merged = session.teeth.toMutableMap()
+        session.odontogramSurfaces.forEach { (tooth, surfaces) ->
+            val existing = merged[tooth] ?: ToothRecord()
+            val marks = surfaces.values
+            val status = when {
+                existing.status in setOf(ToothStatus.MISSING_CARIES, ToothStatus.MISSING_OTHER, ToothStatus.UNERUPTED) -> existing.status
+                marks.any { it == SurfaceMark.CARIES } || existing.status == ToothStatus.CARIES -> ToothStatus.CARIES
+                marks.any { it == SurfaceMark.RESTORATION } || existing.status == ToothStatus.RESTORED -> ToothStatus.RESTORED
+                marks.any { it == SurfaceMark.SEALANT } -> ToothStatus.SEALANT
+                else -> existing.status
+            }
+            merged[tooth] = existing.copy(status = status)
+        }
+        val ageYears = ageYearsFromProfile(session.profile.age)
+        val includeMissingOther = !primary && ageYears != null && ageYears >= 30
+        return cariesIndexAssessment(merged, primary, includeMissingOther)
     }
 
     fun cariesIndexSummary(session: EducationalSession, lang: String): String {
-        val permanent = cariesIndexAssessment(session.teeth, primary = false)
-        val primary = cariesIndexAssessment(session.teeth, primary = true)
+        val permanent = cariesIndexAssessment(session, primary = false)
+        val primary = cariesIndexAssessment(session, primary = true)
         fun indexText(assessment: CariesIndexAssessment, isPrimary: Boolean): String {
             val result = assessment.result
             val counts = if (isPrimary) "c=${result.carious}, e=${result.missing}, o=${result.filled}" else "C=${result.carious}, P=${result.missing}, O=${result.filled}"
@@ -68,23 +113,12 @@ object ClinicalEngines {
         }
     }
 
-    fun cpodInterpretation(value: Int, lang: String): String {
-        val es = when (value) {
-            0 -> "Libre de caries registrada en el índice"
-            in 1..2 -> "Baja experiencia de caries"
-            in 3..4 -> "Experiencia moderada de caries"
-            in 5..6 -> "Alta experiencia de caries"
-            else -> "Muy alta experiencia de caries"
+    fun cpodInterpretation(value: Int, lang: String): String =
+        if (lang == "en") {
+            "DMFT/dmft is a cumulative tooth count, not an individual severity diagnosis. For epidemiological severity, calculate the population mean and interpret it with the age group and survey protocol."
+        } else {
+            "El CPOD/ceod es un conteo acumulado de dientes, no un diagnóstico individual de gravedad. Para clasificar severidad epidemiológica, calcula la media poblacional e interprétala según el grupo de edad y el protocolo de encuesta."
         }
-        val en = when (value) {
-            0 -> "No caries experience recorded in the index"
-            in 1..2 -> "Low caries experience"
-            in 3..4 -> "Moderate caries experience"
-            in 5..6 -> "High caries experience"
-            else -> "Very high caries experience"
-        }
-        return if (lang == "en") en else es
-    }
 
     fun olearyEligibleTeeth(session: EducationalSession, toothDomain: Set<Int>? = null): Set<Int> =
         session.presentTeeth.filter { tooth ->
@@ -107,28 +141,32 @@ object ClinicalEngines {
     }
 
     fun ihosOrNull(session: EducationalSession): Double? {
-        // Each OHI-S index site may use its documented substitute. Calculate only when all six sites have both scores.
-        val slots = listOf(
-            listOf(16, 17, 18),
-            listOf(11, 21),
-            listOf(26, 27, 28),
-            listOf(36, 37, 38),
-            listOf(31, 41),
-            listOf(46, 47, 48)
-        )
-        val selected = slots.map { candidates ->
-            candidates.firstOrNull { tooth ->
-                when (session.teeth[tooth]?.status) {
-                    ToothStatus.MISSING_CARIES, ToothStatus.MISSING_OTHER -> false
-                    else -> session.ihosDebris.containsKey(tooth) && session.ihosCalculus.containsKey(tooth)
-                }
+        val slots = listOf(16, 11, 26, 36, 31, 46)
+        val excluded = session.ihosExcludedSlots
+        val evaluableSlots = slots.filterNot { it in excluded }
+        if (evaluableSlots.isEmpty()) return null
+        val selected = evaluableSlots.map { indexTooth ->
+            val tooth = session.ihosSelectedTeeth[indexTooth] ?: indexTooth
+            val allowed = when (indexTooth) {
+                16 -> setOf(16, 17, 18)
+                11 -> setOf(11, 21)
+                26 -> setOf(26, 27, 28)
+                36 -> setOf(36, 37, 38)
+                31 -> setOf(31, 41)
+                46 -> setOf(46, 47, 48)
+                else -> emptySet()
             }
+            if (tooth !in allowed) return null
+            val indexStatus = session.teeth[indexTooth]?.status
+            if (tooth != indexTooth && indexStatus !in setOf(ToothStatus.MISSING_CARIES, ToothStatus.MISSING_OTHER, ToothStatus.UNERUPTED)) return null
+            val status = session.teeth[tooth]?.status
+            if (status in setOf(ToothStatus.MISSING_CARIES, ToothStatus.MISSING_OTHER, ToothStatus.UNERUPTED)) return null
+            val debris = session.ihosDebris[tooth]
+            val calculus = session.ihosCalculus[tooth]
+            if (debris == null || debris !in 0..3 || calculus == null || calculus !in 0..3) return null
+            debris + calculus
         }
-        if (selected.any { it == null }) return null
-        val total = selected.filterNotNull().sumOf { tooth ->
-            session.ihosDebris.getValue(tooth) + session.ihosCalculus.getValue(tooth)
-        }
-        return total.toDouble() / selected.size
+        return selected.average()
     }
 
     fun olearyPercentage(session: EducationalSession): Double = olearyPercentageOrNull(session) ?: 0.0
@@ -150,7 +188,25 @@ object ClinicalEngines {
     }
 
     fun ipcHighest(codes: List<String>): String {
-        return codes.mapNotNull { it.toIntOrNull() }.maxOrNull()?.toString() ?: if (codes.any { it == "X" }) "X" else ""
+        val valid = codes.mapNotNull { it.trim().toIntOrNull()?.takeIf { code -> code in 0..4 } }
+        return valid.maxOrNull()?.toString() ?: if (codes.isNotEmpty() && codes.all { it.trim().uppercase() == "X" }) "X" else ""
+    }
+
+    /** WHO CPI pocket-depth codes are not recorded for subjects younger than 15 years. */
+    fun isIpcPocketCodeAllowed(ageYears: Int?, code: String): Boolean =
+        code !in setOf("3", "4") || (ageYears != null && ageYears >= 15)
+
+    /** A sextant is pending until all teeth have been assessed; it is X only when fewer than two teeth remain evaluable. */
+    fun ipcSextantHighest(toothResults: List<String>): String {
+        val evaluable = toothResults.count { value -> value.toIntOrNull()?.let { it in 0..4 } == true }
+        val allKnown = toothResults.isNotEmpty() && toothResults.all { value ->
+            value.trim().uppercase() == "X" || value.toIntOrNull()?.let { it in 0..4 } == true
+        }
+        return when {
+            evaluable >= 2 -> ipcHighest(toothResults)
+            allKnown -> "X"
+            else -> ""
+        }
     }
 
     fun ipcInterpretation(code: String, lang: String): String {
@@ -176,22 +232,24 @@ object ClinicalEngines {
     }
 
     fun pulpalDiagnosis(a: PulpalAssessment): DiagnosisResult {
+        // A single sensibility result or deep lesion is not enough to establish a definitive pulpal diagnosis.
+        // Correlate with control teeth, symptom history, examination and diagnostic-quality radiographs.
         val pulpal = when {
             a.previousRootCanal -> "previously_treated"
             a.previousPartialEndo -> "previously_initiated"
-            a.sensitivityNegative -> "necrosis"
-            a.spontaneousPain || a.nightPain || a.coldLingering || (a.heatPositive && a.coldPositive) -> "irreversible"
-            a.coldPositive || a.sweetsPain -> "reversible"
-            a.deepCariesOrExposure -> "irreversible_asymptomatic"
+            a.sensitivityNegative && (a.apicalRadiolucency || a.widenedPdl) -> "necrosis"
+            a.spontaneousPain || a.nightPain || a.coldLingering -> "irreversible"
+            a.coldPositive && a.sweetsPain && !a.coldLingering -> "reversible"
             else -> "not_evaluated"
         }
 
+        // Swelling alone cannot establish an acute apical abscess: rapid onset and purulence
+        // must be assessed clinically. A sinus tract alone also requires confirmation of pulpal origin.
         val apical = when {
-            a.fistula -> "chronic_abscess"
-            a.swelling && (a.sensitivityNegative || a.apicalRadiolucency) -> "acute_abscess"
-            a.apicalRadiopacity -> "condensing_osteitis"
+            a.fistula && a.sensitivityNegative && (a.apicalRadiolucency || a.widenedPdl) -> "chronic_abscess"
+            a.apicalRadiopacity && a.sensitivityNegative && (a.deepCariesOrExposure || a.previousRootCanal || a.previousPartialEndo) -> "condensing_osteitis"
             (a.percussionPain || a.palpationPain) -> "symptomatic_apical"
-            a.apicalRadiolucency && !a.percussionPain && !a.palpationPain -> "asymptomatic_apical"
+            a.apicalRadiolucency && a.sensitivityNegative && !a.percussionPain && !a.palpationPain -> "asymptomatic_apical"
             else -> "not_evaluated_apical"
         }
 
@@ -274,23 +332,46 @@ object ClinicalEngines {
         val records = session.periodontogram.values
         if (records.isEmpty()) return if (lang == "en") "No periodontal chart data yet." else "Aún no hay datos en el periodontograma."
         val measuredDepths = records.flatMap { record ->
-            record.probingDepthRecordedSites.mapNotNull { record.probingDepths.getOrNull(it) }
+            val sites = record.probingDepthRecordedSites.ifEmpty {
+                record.probingDepths.mapIndexedNotNull { index, value -> if (value != 0) index else null }.toSet()
+            }
+            sites.mapNotNull { record.probingDepths.getOrNull(it) }
         }
         val maxPocket = measuredDepths.maxOrNull()
-        val bleedingCount = records.count { it.bleeding }
-        val suppuration = records.any { it.suppuration }
+        val bleedingCount = records.sumOf { it.bleedingSites.count { site -> site in 0..5 } }
+        val legacyBleedingTeeth = records.count { it.bleeding && it.bleedingSites.isEmpty() }
+        val suppurationCount = records.sumOf { it.suppurationSites.count { site -> site in 0..5 } }
+        val legacySuppurationTeeth = records.count { it.suppuration && it.suppurationSites.isEmpty() }
         val severeMobility = records.any { it.mobilityRecorded && it.mobility >= 2 }
         val depthTextEs = maxPocket?.let { "$it mm" } ?: "pendiente"
         val depthTextEn = maxPocket?.let { "$it mm" } ?: "pending"
-        val es = "Profundidad máxima registrada: $depthTextEs. Dientes con sangrado: $bleedingCount. " +
-            (if (suppuration) "Hay supuración registrada. " else "") +
+        val es = "Profundidad máxima registrada: $depthTextEs. Sitios con sangrado marcado: $bleedingCount. " +
+            (if (legacyBleedingTeeth > 0) "Registros antiguos con sangrado general por diente: $legacyBleedingTeeth. " else "") +
+            (if (suppurationCount > 0) "Sitios con supuración marcada: $suppurationCount. " else "") +
+            (if (legacySuppurationTeeth > 0) "Registros antiguos con supuración general por diente: $legacySuppurationTeeth. " else "") +
             (if (severeMobility) "Existe movilidad grado 2–3. " else "") +
-            "El diagnóstico periodontal definitivo requiere integrar pérdida de inserción, radiografías, extensión y factores de riesgo."
-        val en = "Maximum recorded probing depth: $depthTextEn. Teeth with bleeding: $bleedingCount. " +
-            (if (suppuration) "Suppuration is recorded. " else "") +
+            "El diagnóstico periodontal definitivo requiere integrar nivel de inserción clínica, radiografías, extensión y factores de riesgo."
+        val en = "Maximum recorded probing depth: $depthTextEn. Sites with marked bleeding: $bleedingCount. " +
+            (if (legacyBleedingTeeth > 0) "Legacy tooth-level bleeding records: $legacyBleedingTeeth. " else "") +
+            (if (suppurationCount > 0) "Sites with marked suppuration: $suppurationCount. " else "") +
+            (if (legacySuppurationTeeth > 0) "Legacy tooth-level suppuration records: $legacySuppurationTeeth. " else "") +
             (if (severeMobility) "Grade 2–3 mobility is present. " else "") +
-            "Definitive periodontal diagnosis requires attachment loss, radiographs, extent and risk factors."
+            "Definitive periodontal diagnosis requires clinical attachment level, radiographs, extent and risk factors."
         return if (lang == "en") en else es
+    }
+
+    fun pulpalSummary(session: EducationalSession, lang: String): String {
+        val assessments = session.pulpalAssessments.ifEmpty {
+            if (session.pulpal.hasAnyRecordedFinding()) mapOf(session.pulpal.tooth to session.pulpal) else emptyMap()
+        }
+        if (assessments.isEmpty()) {
+            return if (lang == "en") "No pulpal/periapical assessment recorded" else "Sin evaluación pulpar/periapical registrada"
+        }
+        return assessments.toSortedMap().map { (tooth, assessment) ->
+            val result = pulpalDiagnosis(assessment.copy(tooth = tooth))
+            if (lang == "en") "Tooth $tooth: ${result.pulpalEn}; ${result.apicalEn}"
+            else "OD $tooth: ${result.pulpalEs}; ${result.apicalEs}"
+        }.joinToString(" | ")
     }
 
     fun generateIntakeNote(session: EducationalSession, lang: String): String {
@@ -302,7 +383,7 @@ object ClinicalEngines {
                 if (lang == "en") guide.nameEn else guide.nameEs
             } else null
         }
-        val diagnosis = pulpalDiagnosis(session.pulpal)
+        val pulpalText = pulpalSummary(session, lang)
         val ipc = ipcHighest(session.ipcCodes)
 
         return if (lang == "en") {
@@ -316,7 +397,7 @@ object ClinicalEngines {
                 append(". Medications: ${p.medications.ifBlank { "none entered" }}. Allergies: ${p.allergies.ifBlank { "none entered" }}.\n")
                 append(cariesIndexSummary(session, lang) + "\n")
                 append("Periodontal screening: highest CPI code $ipc. OHI-S=${ihosOrNull(session)?.let { "%.2f".format(it) } ?: "Pending"}. O'Leary=${olearyPercentageOrNull(session)?.let { "%.1f".format(it) + "%" } ?: "Pending"}.\\n")
-                append("Pulpal/periapical educational orientation: ${diagnosis.pulpalEn}; ${diagnosis.apicalEn}.\n")
+                append("Pulpal/periapical educational orientation: $pulpalText.\n")
                 append("This automatically generated text is for learning how an intake note is organized; it is not a real clinical record.")
             }
         } else {
@@ -330,7 +411,7 @@ object ClinicalEngines {
                 append(". Medicamentos: ${p.medications.ifBlank { "ninguno capturado" }}. Alergias: ${p.allergies.ifBlank { "ninguna capturada" }}.\n")
                 append(cariesIndexSummary(session, lang) + "\n")
                 append("Tamizaje periodontal: código IPC más alto $ipc. IHOS=${ihosOrNull(session)?.let { "%.2f".format(it) } ?: "Pendiente"}. O'Leary=${olearyPercentageOrNull(session)?.let { "%.1f".format(it) + "%" } ?: "Pendiente"}.\\n")
-                append("Orientación pulpar/periapical educativa: ${diagnosis.pulpalEs}; ${diagnosis.apicalEs}.\n")
+                append("Orientación pulpar/periapical educativa: $pulpalText.\n")
                 append("Este texto automático sirve para aprender cómo se integra una nota de ingreso; no constituye un expediente clínico real.")
             }
         }
@@ -339,7 +420,7 @@ object ClinicalEngines {
     fun generateAutomaticClinicalNote(session: EducationalSession, lang: String): String {
         val p = session.profile
         val history = session.history
-        val diagnosis = pulpalDiagnosis(session.pulpal)
+        val pulpalText = pulpalSummary(session, lang)
         val plans = ClinicalContent.treatmentPlans.associateBy { it.id }
         val options = ClinicalContent.treatmentPlans.flatMap { it.options }.associateBy { it.id }
         val linked = session.teeth.toSortedMap().mapNotNull { (tooth, r) ->
@@ -359,7 +440,7 @@ object ClinicalEngines {
             append("Relevant history: ASA " + history.asaClass + if(history.asaEmergency) "E" else "" + "; medications " + p.medications.ifBlank{"not entered"} + "; allergies " + p.allergies.ifBlank{"not entered"} + ".\n")
             append("Vitals/context: BP " + bp.ifBlank{"—"} + "; HR " + p.heartRate.ifBlank{"—"} + "; RR " + p.respiratoryRate.ifBlank{"—"} + "; SpO2 " + p.spo2.ifBlank{"—"} + "%; temperature " + p.temperature.ifBlank{"—"} + " °C; glucose " + p.glucose.ifBlank{"—"} + " mg/dL; pain " + p.painScore.ifBlank{"—"} + "/10.\n")
             append("Dental findings: " + p.clinicalSigns.ifBlank{"none entered"} + ". " + cariesIndexSummary(session, lang) + "; highest CPI=" + ipcHighest(session.ipcCodes) + ".\n")
-            append("Pulpal/periapical educational orientation: " + diagnosis.pulpalEn + "; " + diagnosis.apicalEn + ".\n")
+            append("Pulpal/periapical educational orientation: " + pulpalText + ".\n")
             if (linked.isNotEmpty()) append("Tooth-linked findings: " + linked.joinToString(" | ") + ".\n")
             append("Recorded clinical events: " + session.clinicalEvents.size + "; longitudinal measurements: " + session.clinicalMeasurements.size + ".\n")
             append("This generated text is a drafting aid. Verify every statement against the actual examination, findings, procedures performed, consent and clinical record before use.")
@@ -371,7 +452,7 @@ object ClinicalEngines {
             append("Antecedentes relevantes: ASA " + history.asaClass + if(history.asaEmergency) "E" else "" + "; medicamentos " + p.medications.ifBlank{"no capturados"} + "; alergias " + p.allergies.ifBlank{"no capturadas"} + ".\n")
             append("Signos/contexto: TA " + bp.ifBlank{"—"} + "; FC " + p.heartRate.ifBlank{"—"} + "; FR " + p.respiratoryRate.ifBlank{"—"} + "; SpO₂ " + p.spo2.ifBlank{"—"} + "%; temperatura " + p.temperature.ifBlank{"—"} + " °C; glucosa " + p.glucose.ifBlank{"—"} + " mg/dL; dolor " + p.painScore.ifBlank{"—"} + "/10.\n")
             append("Hallazgos odontológicos: " + p.clinicalSigns.ifBlank{"ninguno capturado"} + ". " + cariesIndexSummary(session, lang) + "; IPC más alto=" + ipcHighest(session.ipcCodes) + ".\n")
-            append("Orientación pulpar/periapical educativa: " + diagnosis.pulpalEs + "; " + diagnosis.apicalEs + ".\n")
+            append("Orientación pulpar/periapical educativa: " + pulpalText + ".\n")
             if (linked.isNotEmpty()) append("Hallazgos vinculados por diente: " + linked.joinToString(" | ") + ".\n")
             append("Eventos clínicos registrados: " + session.clinicalEvents.size + "; mediciones longitudinales: " + session.clinicalMeasurements.size + ".\n")
             append("Este texto es una ayuda de redacción. Verifica cada afirmación contra la exploración real, hallazgos, procedimientos efectuados, consentimiento y expediente antes de utilizarlo.")
@@ -424,21 +505,37 @@ object ClinicalEngines {
     }
 
     fun derivedTreatmentPlanId(session: EducationalSession, tooth: Int): String? {
-        val record=session.teeth[tooth] ?: ToothRecord()
-        val icdas=session.icdasSurfaceRecords[tooth]?.values?.mapNotNull { it.cariesCode }?.maxOrNull() ?: if (record.icdasLegacyPending) record.icdas else record.icdas % 10
-        val pulpal=session.pulpal.takeIf { it.tooth==tooth }
-        if(pulpal!=null && (pulpal.spontaneousPain || pulpal.nightPain || pulpal.coldLingering || (pulpal.heatPositive && pulpal.coldPositive) || pulpal.sensitivityNegative || pulpal.previousRootCanal || pulpal.previousPartialEndo)) {
-            return when(pulpalDiagnosis(pulpal).pulpalEs) {
-                "Necrosis pulpar" -> "necrosis"
-                "Pulpitis irreversible sintomática" -> "irreversible_pulpitis"
-                "Terapia previamente iniciada","Previamente tratado" -> "necrosis"
-                else -> "reversible_pulpitis"
+        val record = session.teeth[tooth] ?: ToothRecord()
+        val pulpal = (session.pulpalAssessments[tooth] ?: session.pulpal.takeIf { it.tooth == tooth && it.hasAnyRecordedFinding() })?.copy(tooth = tooth)
+
+        // Previously treated/initiated teeth need case-specific review, not a new primary endodontic plan.
+        if (pulpal?.previousRootCanal == true || pulpal?.previousPartialEndo == true) return null
+        if (pulpal != null) {
+            when (pulpalDiagnosis(pulpal).pulpalEs) {
+                // A necrosis-compatible pattern still requires comparative sensibility confirmation;
+                // do not auto-assign an endodontic treatment plan from this screening alone.
+                "Necrosis pulpar" -> return null
+                "Pulpitis irreversible sintomática" -> return "irreversible_pulpitis"
+                "Pulpitis reversible" -> return "reversible_pulpitis"
             }
         }
-        if(icdas>=3) return "cavitated_caries"
-        if(icdas in 1..2) return "initial_caries"
-        if(record.status==ToothStatus.CARIES) return "cavitated_caries"
-        if(record.status==ToothStatus.RESTORED) return "healthy"
+
+        if (record.status in setOf(ToothStatus.MISSING_CARIES, ToothStatus.MISSING_OTHER, ToothStatus.UNERUPTED)) return null
+        if (session.odontogramSurfaces[tooth].orEmpty().values.any { it == SurfaceMark.CARIES }) return "cavitated_caries"
+
+        val surfaceRecords = session.icdasSurfaceRecords[tooth].orEmpty().values
+        val cariesCode = if (surfaceRecords.isNotEmpty()) {
+            surfaceRecords.mapNotNull { surface ->
+                if (surface.specialCode == null) surface.cariesCode?.takeIf { it in 0..6 } else null
+            }.maxOrNull()
+        } else {
+            IcdasCoding.fromCombined(record.icdas)?.cariesCode
+        }
+
+        if (cariesCode != null && cariesCode >= 3) return "cavitated_caries"
+        if (cariesCode != null && cariesCode in 1..2) return "initial_caries"
+        if (record.status == ToothStatus.CARIES) return "cavitated_caries"
+        if (record.status == ToothStatus.RESTORED) return "healthy"
         return null
     }
 
