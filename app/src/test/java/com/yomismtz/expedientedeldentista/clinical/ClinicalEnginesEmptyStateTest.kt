@@ -89,6 +89,25 @@ class ClinicalEnginesEmptyStateTest {
         assertNull(ClinicalEngines.ihosOrNull(s))
     }
 
+    @Test fun uneruptedIhosIndexToothIsNotUsedEvenWhenStaleScoresExist() {
+        val teeth = listOf(16, 11, 26, 36, 31, 46)
+        val session = EducationalSession(
+            teeth = mapOf(16 to ToothRecord(status = ToothStatus.UNERUPTED)),
+            ihosDebris = teeth.associateWith { 0 },
+            ihosCalculus = teeth.associateWith { 0 }
+        )
+        assertNull(ClinicalEngines.ihosOrNull(session))
+    }
+
+    @Test fun invalidIhosScoresAreNotUsed() {
+        val teeth = listOf(16, 11, 26, 36, 31, 46)
+        val session = EducationalSession(
+            ihosDebris = teeth.associateWith { 0 }.toMutableMap().apply { put(16, 4) },
+            ihosCalculus = teeth.associateWith { 0 }
+        )
+        assertNull(ClinicalEngines.ihosOrNull(session))
+    }
+
     @Test fun completeIhosCanBeZeroWhenAllSitesAreExplicitlyRecorded() {
         val teeth = listOf(16, 11, 26, 36, 31, 46)
         val s = EducationalSession(
@@ -232,6 +251,31 @@ fun mixedDentitionIsNotSilentlyDeclaredComplete() {
         assertEquals(32, assessment.expectedTeeth)
         assertEquals(32, assessment.missingTeeth.size)
         assertEquals(0, assessment.result.total)
+    }
+
+    @Test fun cariesOnAnySurfaceTakesPriorityOverRestorationInCariesIndex() {
+        val session = EducationalSession(
+            teeth = mapOf(16 to ToothRecord(status = ToothStatus.RESTORED)),
+            odontogramSurfaces = mapOf(
+                16 to mapOf(
+                    Surface.OCCLUSAL to SurfaceMark.RESTORATION,
+                    Surface.MESIAL to SurfaceMark.CARIES
+                )
+            )
+        )
+        val assessment = ClinicalEngines.cariesIndexAssessment(session, primary = false)
+        assertEquals(1, assessment.result.carious)
+        assertEquals(0, assessment.result.filled)
+    }
+
+    @Test fun missingToothStatusDoesNotRetainSurfaceMarksInSessionIndex() {
+        val session = EducationalSession(
+            teeth = mapOf(16 to ToothRecord(status = ToothStatus.MISSING_CARIES)),
+            odontogramSurfaces = mapOf(16 to mapOf(Surface.OCCLUSAL to SurfaceMark.CARIES))
+        )
+        val assessment = ClinicalEngines.cariesIndexAssessment(session, primary = false)
+        assertEquals(1, assessment.result.missing)
+        assertEquals(0, assessment.result.carious)
     }
 
     @Test fun explicitHealthyToothDiffersFromUnassessedTeeth() {
