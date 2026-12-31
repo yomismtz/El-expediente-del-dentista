@@ -16,6 +16,8 @@ import com.yomismtz.expedientedeldentista.settings.CardShapeStyle
 import com.yomismtz.expedientedeldentista.settings.ColorVisionMode
 import com.yomismtz.expedientedeldentista.settings.FontStyle
 import com.yomismtz.expedientedeldentista.settings.TextSizeStyle
+import java.text.Collator
+import java.util.Locale
 
 data class BirdPalette(
     val primary: Color,
@@ -30,7 +32,12 @@ data class BirdPalette(
     val outline: Color
 )
 
-val BirdPaletteChoices: List<BirdPaletteStyle> = BirdPaletteStyle.entries.sortedBy { paletteDisplayName(it, "es").lowercase() }
+private val spanishPaletteCollator: Collator = Collator.getInstance(Locale("es"))
+
+// El selector siempre se presenta en orden alfabético español, respetando acentos.
+val BirdPaletteChoices: List<BirdPaletteStyle> = BirdPaletteStyle.entries.sortedWith { first, second ->
+    spanishPaletteCollator.compare(paletteDisplayName(first, "es"), paletteDisplayName(second, "es"))
+}
 
 fun paletteDisplayName(style: BirdPaletteStyle, lang: String = "es"): String = when (style) {
     BirdPaletteStyle.AGAPORNI -> if(lang=="en") "Green lovebird" else "Agaporni verde"
@@ -91,7 +98,7 @@ fun birdPalette(style: BirdPaletteStyle): BirdPalette {
 
 fun paletteSwatches(style: BirdPaletteStyle): List<Color> {
     val p = birdPalette(style)
-    // Ocho colores funcionales, en el mismo orden para las 24 paletas.
+    // Ocho colores funcionales, en el mismo orden para las paletas disponibles.
     return listOf(
         p.primary,
         p.secondary,
